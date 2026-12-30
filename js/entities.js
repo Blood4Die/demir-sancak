@@ -6,7 +6,7 @@ function spawnMobs() {
   for (const m of mobs) { scene.remove(m.g); m.plate.remove(); }
   mobs.length = 0;
   for (const kind in MOBS) for (let i = 0; i < MOBS[kind].n; i++) {
-    const d = MOBS[kind], g = d.body ? quadruped(d) : d.boss ? golem(d) : humanoid({ ...d, cloth: d.cloth === 'enemy' ? nationNow.enemy : d.cloth, wtier: d.lvl > 10 || kind === 'shaman' ? 1 : 0 });
+    const d = MOBS[kind], g = d.body === 'quad' ? quadruped(d) : d.body === 'crawl' ? crawler(d) : d.body === 'golem' ? golem(d) : humanoid({ ...d, cloth: d.cloth === 'enemy' ? nationNow.enemy : d.cloth, wtier: d.wtier ?? (d.lvl > 10 || kind === 'shaman' ? 1 : 0) });
     g.scale.setScalar(d.scale || 1); scene.add(g);
     const plate = document.createElement('div'); plate.className = 'plate' + (d.honor ? ' foe' : '');
     plate.innerHTML = '<span></span><i><b></b></i>'; plate.firstChild.textContent = d.name + ' · Sv ' + d.lvl; $('plates').append(plate);
@@ -36,7 +36,7 @@ function updateMobs(dt, active) {
       continue;
     }
     const dx = T.pos.x - m.pos.x, dz = T.pos.z - m.pos.z, dist = Math.hypot(dx, dz), near = T === pl ? dist : Math.hypot(pl.pos.x - m.pos.x, pl.pos.z - m.pos.z);
-    m.dist = near; m.g.visible = active ? near < (quality.level ? 82 : 105) : m.home.length() < 110;
+    m.dist = near; if (active && dist > 135 && m.state === 'idle') { m.g.visible = near < 82; continue; } m.g.visible = active ? near < (quality.level ? 82 : 105) : m.home.length() < 110;
     if (u.sh !== near < 28) { u.sh = near < 28; for (const e of u.meshes) e.castShadow = u.sh; }
     if (m.halo && m.g.visible) eliteTick(m, dt); m.flash = Math.max(0, m.flash - dt); m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.curse = Math.max(0, m.curse - dt);
     for (const q of u.mats) if (q.emissive) q.emissive.setHex(m.flash > 0 ? 0x992a1a : m.stun > 0 && m.frozen ? 0x2a5a88 : m.curse > 0 ? 0x3a1048 : m.dot ? 0x1c3a08 : 0);
@@ -55,7 +55,7 @@ function updateMobs(dt, active) {
           tmp.set(m.pos.x, m.pos.y + m.h * 0.72, m.pos.z);
           const dir = new V3(T.pos.x, T.pos.y + 1.2, T.pos.z).sub(tmp).normalize();
           shoot({ from: 'm', pos: tmp.clone().addScaledVector(dir, 0.7), dir, speed: d.weapon === 'staff' ? 15 : 24, dmg: mobAtk(d), color: d.shot, arrow: d.weapon === 'bow', src: m });
-        } else if (dist < d.range + 0.7 && T.pos.y - m.pos.y < m.h + 0.6) { if (T !== pl) netBite(T, m); else { hurt(mobAtk(d), m); eliteHit(m); } }
+        } else if (dist < d.range + 0.7 && T.pos.y - m.pos.y < m.h + 0.6) { if (T !== pl) netBite(T, m); else { hurt(mobAtk(d), m); eliteHit(m); if (d.venom) sting(); } }
       }
     } else if (m.state === 'chase') {
       face = Math.atan2(dx, dz);
@@ -85,12 +85,14 @@ function updateMobs(dt, active) {
 function mobPose(m, dt, move) {
   const u = m.g.userData, d = m.d;
   const sw = move ? Math.sin(m.walk) * 0.65 : 0, w = m.wind > 0 ? 1 - m.wind / m.windMax : 0;
-  if (u.legs) { u.legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3 ? sw : -sw)); u.head.rotation.x = w ? -w * 0.7 : 0; u.head.position.z = 0.72 + (m.cd > 1.3 ? 0.25 : 0); }
+  if (u.crawl) { const k = move ? 1 : 0; u.crawl.forEach((l, i) => { const p = m.walk * 1.5 + (i % 2 ? 3.14 : 0) + (i > 3 ? 1.57 : 0); l.rotation.y = Math.sin(p) * 0.34 * k; l.rotation.z = Math.max(0, Math.cos(p)) * 0.3 * k * (i < 4 ? -1 : 1) + (w && i % 4 === 0 ? (i < 4 ? -1 : 1) * w * 0.9 : 0); }); u.head.rotation.x = w ? -w * 0.4 : Math.sin(time * 3 + m.pos.x) * 0.05; u.head.position.z = 0.42 + (m.cd > 1.3 ? 0.18 : 0); }
+  else if (u.legs) { u.legs.forEach((l, i) => l.rotation.x = (i === 0 || i === 3 ? sw : -sw)); u.head.rotation.x = w ? -w * 0.7 : 0; u.head.position.z = 0.72 + (m.cd > 1.3 ? 0.25 : 0); }
   else {
     u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = m.slam ? -w * 2.8 : d.weapon === 'bow' && w ? -1.5 : -sw * 0.8;
     u.armR.rotation.x = w ? (d.weapon === 'bow' ? -1.5 : -w * 2.7) : m.cd > 1.2 && m.state === 'chase' ? -0.3 : d.weapon === 'staff' ? -0.5 : sw * 0.6; bend(u, Math.abs(move), dt, m.walk);
   }
 }
+const sting = () => { if (pl.iframe > 0) return; if (!pl.poison) log('Zehirlendin', 'bad'); pl.poison = { t: 5 }; };
 function slamHit(m) { if (m.dist < 9 && pl.pos.y - groundY(pl.pos.x, pl.pos.z) < 0.7) hurt(mobAtk(m.d) * 1.3, m); }
 
 // ---- mermiler ----
@@ -114,9 +116,9 @@ function updateShots(dt) {
       if (s.from === 'p') {
         for (const m of mobs) {
           if (m.dead || (s.pierce && s.pierce.has(m)) || Math.abs(m.pos.x - p.x) > m.r + 2 || Math.abs(m.pos.z - p.z) > m.r + 2) continue;
-          const reach = m.r + (m.d.body ? 0.35 : 0.1) + (s.size || 0.12);
+          const reach = m.r + (m.d.body && m.d.body !== 'golem' ? 0.35 : 0.1) + (s.size || 0.12);
           if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < reach && p.y > m.pos.y - 0.1 && p.y < m.pos.y + m.h + 0.15) {
-            const head = p.y > m.pos.y + m.h * (m.d.body ? 0.72 : 0.8);
+            const head = p.y > m.pos.y + m.h * (m.d.body && m.d.body !== 'golem' ? 0.72 : 0.8);
             if (s.aoe) blast(p, s.aoe, s.dmg, s.opt, s.color); else hitMob(m, s.dmg * (head ? 1.6 : 1), { ...s.opt, head, air: 1 });
             if (s.pierce) { s.pierce.add(m); continue; }
             done = true; break;
@@ -157,9 +159,14 @@ const dropGone = l => { scene.remove(l.g); if (l.tag) l.tag.remove(); };
 // ---- kasabalılar ----
 const npcs = [
   { id: 'quest', name: 'Komutan Tuğrul', role: 'Görevler', x: 0, z: 7, look: { skin: 0xc99a74, cloth: 'own', helm: 1, beard: 0x6b5a4c, weapon: 'sword', wtier: 1 } },
-  { id: 'smith', name: 'Demirci Baran', role: 'Silah, zırh ve + basma', x: -11, z: -5.6, look: { skin: 0xa8714c, cloth: 0x4a3a32, hair: 0x2a1c18, beard: 0x2a1c18, weapon: 'mace', wtier: 1 } },
+  { id: 'smith', name: 'Demirci Baran', role: '+ basma', x: -11, z: -5.6, look: { skin: 0xa8714c, cloth: 0x4a3a32, hair: 0x2a1c18, beard: 0x2a1c18, weapon: 'mace', wtier: 1 } },
   { id: 'store', name: 'Depocu Sungur', role: 'Eşya deposu', x: -8.4, z: 3.4, look: { skin: 0xb98a64, cloth: 0x6a5a3a, hair: 0x9a948c, beard: 0x9a948c } },
   { id: 'potion', name: 'İksirci Ayla', role: 'İksir ve parşömen', x: 12.6, z: -8.6, look: { skin: 0xd8ab86, cloth: 0x4c6b46, hair: 0x7a3a22 } },
+  { id: 'arms', name: 'Silahçı Kaya', role: 'Silah alım satım', x: -10.4, z: 21, look: { skin: 0xb98a64, cloth: 0x7a2a20, hair: 0x1f1814, beard: 0x1f1814, weapon: 'sword', wtier: 3 } },
+  { id: 'armor', name: 'Zırhçı Elif', role: 'Zırh alım satım', x: 10.4, z: 21, look: { skin: 0xd8ab86, cloth: 0x2f5a78, hair: 0x4a2a1a } },
+  { id: 'jewel', name: 'Kuyumcu Nergis', role: 'Kolye ve yüzük', x: 10.4, z: 31, look: { skin: 0xc99a74, cloth: 0x6a3a8a, hair: 0x2a1c18 } },
+  { id: 'pet', name: 'Terbiyeci Umay', role: 'Evcil hayvanlar', x: -8.6, z: 30, look: { skin: 0xc99a74, cloth: 0x5a7a3a, hair: 0x8a5a2a } },
+  { id: 'market', name: 'Pazarcı Yusuf', role: 'Oyuncu pazarı', x: 30, z: -8, look: { skin: 0xa8714c, cloth: 0xb87a2a, hair: 0x6a6058, beard: 0x6a6058 } },
 ];
 function dressNpc(n) {
   const a = n.g ? n.g.rotation.y : 0; if (n.g) scene.remove(n.g);

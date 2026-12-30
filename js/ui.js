@@ -40,14 +40,14 @@ function buildHud() {
 }
 let mapImg = null, hudT = 0, mapT = false, showFps = false;
 function makeMap() {
-  mapImg = el('canvas', { width: 200, height: 200 }); const c = mapImg.getContext('2d'), d = c.createImageData(200, 200);
-  for (let j = 0; j < 200; j++) for (let i = 0; i < 200; i++) { const x = (i - 100) * 2.2, z = (j - 100) * 2.2, q = groundColor(x, z), s = 0.75 + (groundY(x, z) - groundY(x + 2, z + 2)) * 0.12; d.data.set([q.r * 255 * s, q.g * 255 * s, q.b * 255 * s, 255], (j * 200 + i) * 4); }
-  c.putImageData(d, 0, 0); c.strokeStyle = '#e8dcc6'; c.lineWidth = 1.5; c.strokeRect(100 - 13.6, 100 - 13.6, 27.2, 27.2);
+  const N = 380, S = 2; mapImg = el('canvas', { width: N, height: N }); const c = mapImg.getContext('2d'), d = c.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i - N / 2) * S, z = (j - N / 2) * S, q = groundColor(x, z), s = 0.75 + (groundY(x, z) - groundY(x + 2, z + 2)) * 0.12; d.data.set([q.r * 255 * s, q.g * 255 * s, q.b * 255 * s, 255], (j * N + i) * 4); }
+  c.putImageData(d, 0, 0); c.strokeStyle = '#e8dcc6'; c.lineWidth = 1.5; c.strokeRect(N / 2 - TOWN / S, N / 2 - TOWN / S, TOWN * 2 / S, TOWN * 2 / S);
 }
 function drawMap() {
   const cv = $('map'), c = cv.getContext('2d'), W = 176, k = 1.15, at = (x, z) => [W / 2 + (x - pl.pos.x) * k, W / 2 + (z - pl.pos.z) * k];
   c.save(); c.clearRect(0, 0, W, W); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.clip(); c.fillStyle = '#5a4442'; c.fillRect(0, 0, W, W);
-  const [ox, oy] = at(-220, -220); c.drawImage(mapImg, ox, oy, 440 * k, 440 * k);
+  const [ox, oy] = at(-380, -380); c.drawImage(mapImg, ox, oy, 760 * k, 760 * k);
   const dot = (x, z, r, col) => { const [a, b] = at(x, z); c.fillStyle = col; c.beginPath(); c.arc(a, b, r, 0, 7); c.fill(); };
   for (const m of mobs) if (!m.dead) dot(m.pos.x, m.pos.z, m.d.boss ? 5 : m.d.elite ? 4 : 2.4, m.d.elite ? '#ffb03a' : '#e23b2e');
   if (WAR.on) { for (const p of WAR.posts) { c.lineWidth = 3; c.strokeStyle = p.own === null ? '#f6ead8' : NATIONS[warNat(p.own)].css; const [a, b] = at(p.x, p.z); c.beginPath(); c.arc(a, b, 7, 0, 7); c.stroke(); } for (const u of WAR.units) if (!u.side && !u.dead) dot(u.pos.x, u.pos.z, 2.6, '#7fd8ff'); }
@@ -57,7 +57,6 @@ function drawMap() {
   if (P.wp) { let [a, b] = at(P.wp.x, P.wp.z); const dx = a - W / 2, dy = b - W / 2, d = Math.hypot(dx, dy), m = W / 2 - 10; if (d > m) { a = W / 2 + dx / d * m; b = W / 2 + dy / d * m; } c.strokeStyle = '#7fd8ff'; c.lineWidth = 3; c.beginPath(); c.arc(a, b, 5, 0, 7); c.stroke(); }
   c.translate(W / 2, W / 2); c.rotate(-pl.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#2a1216'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -9); c.lineTo(6, 7); c.lineTo(0, 3); c.lineTo(-6, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
-function questGoal() { const q = QUESTS[P.quest]; if (!q) return null; return P.qn >= q.n ? { x: npcs[0].x, z: npcs[0].z } : ZONES.find(z => z.id === MOBS[q.mob].zone); }
 function updateHud(dt) {
   const aim = aimedMob(), tg = alive(pl.target) ? pl.target : aim || (alive(EV.m) && EV.m.dist < 90 ? EV.m : null);
   for (const m of mobs) {
@@ -77,7 +76,7 @@ function updateHud(dt) {
   $('hpb').parentElement.classList.toggle('zehir', !!pl.poison); const bk = Object.keys(pl.buffs).join(); if (updateHud.bk !== bk) { updateHud.bk = bk; $('buffs').replaceChildren(...Object.keys(pl.buffs).map(k => { const a = Object.values(SKILLS).flat().find(s => s.id === k), e = el('div', { className: 'buff' }); e.style.setProperty('--sk', BUFFS[k][1]); e.innerHTML = skillSvg(a) + '<span></span>'; e.dataset.k = k; return e; })); }
   for (const e of $('buffs').children) e.lastChild.textContent = Math.ceil(pl.buffs[e.dataset.k].t);
   $('coord').textContent = P.wp ? 'İşarete ' + Math.round(Math.hypot(P.wp.x - pl.pos.x, P.wp.z - pl.pos.z)) + ' m' : Math.round(pl.pos.x) + ', ' + Math.round(pl.pos.z); if (showFps) $('fps').textContent = Math.round(dyn.fps) + ' FPS';
-  const q = QUESTS[P.quest], done = P.qn >= q.n; $('qtitle').textContent = done ? 'Komutan Tuğrul’a dön' : MOBS[q.mob].name + ' ' + P.qn + ' / ' + q.n; $('qtext').textContent = done ? 'Ödülün kasabada, komutan meydanda bekliyor.' : q.text; $('quest').classList.toggle('done', done);
+  questHud();
   const n = nearNpc(); $('hint').textContent = nearHorn() ? 'E: Savaş borusunu çal, Kızıl Evren’i çağır' : n ? 'E: ' + n.name + ' ile konuş' : ''; $('hint').hidden = !n && !nearHorn();
   $('cross').classList.toggle('foe', !!aim); $('ward').hidden = !pl.buffs.ward;
   if ((mapT = !mapT)) drawMap();
@@ -85,7 +84,7 @@ function updateHud(dt) {
 
 // ---- paneller ----
 let panel = null, selected = null, useScroll = false, smithTab = 'up', upMsg = null, dollYaw = 0.35;
-function openPanel(id) { panel = id; selected = null; upMsg = null; setMode('panel'); $('panel').className = 'screen ' + (id === 'inv' || id === 'skill' ? 'dock' : '') + ' p-' + id; document.body.dataset.panel = id; renderPanel(); }
+function openPanel(id) { panel = id; selected = null; upMsg = null; qChap = qSel = null; shopTier = -1; petShown = null; setMode('panel'); $('panel').className = 'screen ' + (id === 'inv' || id === 'skill' ? 'dock' : '') + ' p-' + id; document.body.dataset.panel = id; renderPanel(); }
 function closePanel() { panel = null; hideTip(); save(); lock(); }
 
 // ---- ipucu kutusu ve sürükle bırak ----
@@ -123,7 +122,7 @@ function actionTip(k) {
   const r = skRank(k), now = skillFacts(k, Math.max(1, r)), next = r && r < SK_MAX ? skillFacts(k, r + 1) : null;
   return card(h, line(r ? 'Seviye ' + r + ' / ' + SK_MAX : a.lvl + '. karakter seviyesinde açılır', r ? 'dim' : 'bad'), line(a.desc), ...now.map(([n, v], i) => el('p', { className: 'fact' }, el('span', { textContent: n }), el('strong', { textContent: v }), next && next[i][1] !== v ? el('em', { textContent: '→ ' + next[i][1] }) : null)), next ? line('Ok, sonraki seviyeyi gösterir', 'dim') : null);
 }
-const passiveText = (p, r) => Object.entries(p.b).map(([k, v]) => BONUS_TEXT[k] + ' +%' + v * r).join(', ');
+const passiveText = (p, r) => Object.entries(p.b).map(([k, v]) => BONUS_TEXT[k] + ' +%' + num(v * r)).join(', ');
 function passiveTip(p) { const r = P.pv[p.id] || 0, h = el('h3', { textContent: p.name }); h.style.color = 'var(--gold)'; return card(h, line('Pasif, seviye ' + r + ' / ' + SK_MAX, 'dim'), r ? line('Şimdi: ' + passiveText(p, r), 'good') : null, r < SK_MAX ? line('Sonraki: ' + passiveText(p, r + 1)) : null, P.lvl < p.lvl ? line(p.lvl + '. karakter seviyesinde açılır', 'bad') : null); }
 const affixText = ([k, v]) => AFFIX[k][0] + ' +' + AFFIX[k][1] + v;
 // Eşya kartı. rival: üstündeki eşya, güç farkı buna göre yazılır
@@ -166,20 +165,20 @@ const PANELS = {
     const doll = el('canvas', { width: 280, height: 380, title: 'Çevirmek için sürükle' }); let dx = null;
     doll.onpointerdown = e => { dx = e.clientX; doll.setPointerCapture(e.pointerId); }; doll.onpointermove = e => { if (dx === null) return; dollYaw += (e.clientX - dx) * 0.012; dx = e.clientX; drawDoll(doll); }; doll.onpointerup = () => { dx = null; }; drawDoll(doll);
     const use = (k, name, n) => { const e = el('button', { type: 'button', className: 'item use' }); e.innerHTML = `<img alt="" draggable="false" src="${itemIcon(k)}"><b>${n}</b>`; e.setAttribute('aria-label', name + ', ' + n + ' tane'); e._tip = () => ACTIONS[k] ? actionTip(k) : card(el('h3', { textContent: name }), line('Demircide basma tutmazsa eşyayı korur.')); dragFrom(e, ACTIONS[k] ? { act: k } : {}, null, ACTIONS[k] ? () => { potion(k); renderPanel(); } : null); return e; };
-    const acts = !it ? [el('span', { className: 'dim', textContent: 'Sağ tık kuşandırır, sürüklersen yer değiştirir. ▲ üstündekinden güçlü demek.' })] : [worn ? btn('Çıkar', () => unequip(it), { className: 'main' }) : btn('Kuşan', () => equip(it), { className: 'main', disabled: P.lvl < TIER_LVL[it.tier] }), worn ? null : btn(town ? 'Sat: ' + itemValue(it).toLocaleString('tr') : 'Satış kasabada', () => sell(it), { disabled: !town || it.lock }), btn(it.lock ? 'Kilidi aç' : 'Kilitle', () => { it.lock = !it.lock; save(); renderPanel(); })];
+    const acts = !it ? [el('span', { className: 'dim', textContent: 'Sağ tık kuşandırır, sürüklersen yer değiştirir. ▲ üstündekinden güçlü demek.' })] : [worn ? btn('Çıkar', () => unequip(it), { className: 'main' }) : btn('Kuşan', () => equip(it), { className: 'main', disabled: P.lvl < TIER_LVL[it.tier] }),  btn(it.lock ? 'Kilidi aç' : 'Kilitle', () => { it.lock = !it.lock; save(); renderPanel(); })];
     const fact = (a, b) => el('p', { className: 'fact' }, el('span', { textContent: a }), el('strong', { textContent: b }));
     return ['Envanter', el('div', { className: 'inv' }, el('div', { className: 'left' },
       el('div', { className: 'doll' }, el('div', {}, eq('helm'), eq('armor'), eq('pants'), eq('boots')), doll, el('div', {}, eq('neck'), eq('glove'), eq('weapon'), eq('ring'))),
-      el('div', { className: 'facts' }, fact('Saldırı', s.atk), fact('Savunma', s.def), fact('Can', s.hp), fact('Mana', s.mp), fact('Kritik', '%' + s.crit), fact('Yetenek gücü', '%' + Math.round(s.skill * 100)), s.leech ? fact('Can çalma', '%' + s.leech) : null, s.red ? fact('Hasar azaltma', '%' + s.red) : null, s.spd ? fact('Hız', '+%' + s.spd) : null, s.gold ? fact('Altın bulma', '+%' + s.gold) : null)),
+      el('div', { className: 'facts' }, fact('Saldırı', s.atk), fact('Savunma', s.def), fact('Can', s.hp), fact('Mana', s.mp), fact('Kritik', '%' + num(s.crit)), fact('Yetenek gücü', '%' + Math.round(s.skill * 100)), s.leech ? fact('Can çalma', '%' + num(s.leech)) : null, s.red ? fact('Hasar azaltma', '%' + num(s.red)) : null, s.spd ? fact('Hız', '+%' + num(s.spd)) : null, s.gold ? fact('Altın bulma', '+%' + s.gold) : null)),
       el('div', { className: 'bag' }, chips(), el('div', { className: 'grid' }, ...Array.from({ length: BAG }, (_, i) => { const q = P.inv[i], c = itemCard(q, pick1(q), () => equip(q)); c.dataset.drop = 'bag:' + i; if (q && bagFilter >= 0 && q.rar !== bagFilter) c.classList.add('fade'); return c; })),
         el('div', { className: 'purse' }, use('hp', 'Can iksiri', P.hpPot), use('mp', 'Mana iksiri', P.mpPot), use('scroll', 'Kutsama parşömeni', P.scroll), el('strong', { className: 'gold', textContent: P.gold.toLocaleString('tr') + ' altın' }), el('span', { className: 'dim', textContent: P.inv.length + ' / ' + BAG })),
-        el('div', { className: 'row' }, ...acts), el('div', { className: 'row tools' }, btn('Sırala', () => { P.inv.sort(byWorth); save(); renderPanel(); }), town ? btn('Low’ları sat', () => sellAll(0), { disabled: !P.inv.some(i => !i.rar && !i.lock && !i.plus) }) : null, town ? btn('Middle’ları sat', () => sellAll(1), { disabled: !P.inv.some(i => i.rar === 1 && !i.lock && !i.plus) }) : null)))];
+        el('div', { className: 'row' }, ...acts), el('div', { className: 'row tools' }, btn('Sırala', () => { P.inv.sort(byWorth); save(); renderPanel(); }), el('span', { className: 'dim', textContent: 'Satmak için satıcılara ya da pazara git.' }))))];
   },
   skill() {
     const free = skFree(), pips = r => el('span', { className: 'pips' }, ...Array.from({ length: SK_MAX }, (_, i) => el('i', { className: i < r ? 'on' : '' })));
     const row = (a, r, open, tipf, act, plus) => { const ic = el('div', { className: 'slot' + (open ? '' : ' off'), innerHTML: skillSvg(a) }); ic.style.setProperty('--sk', a.c); if (act) dragFrom(ic, { act }); const e = el('div', { className: 'skill' }, ic, el('div', {}, el('strong', { textContent: a.name }), open || act === undefined && P.lvl >= a.lvl ? pips(r) : el('small', { className: 'bad', textContent: a.lvl + '. seviyede açılır' })), plus ? btn('+', plus, { className: 'plus main', disabled: free < 1 || r >= SK_MAX || P.lvl < a.lvl }) : null); if (plus) e.lastChild.setAttribute('aria-label', a.name + ' seviyesini artır'); e._tip = tipf; return e; };
     const spent = skTotal() - free, cost = P.lvl * 60;
-    return ['Yetenekler', el('div', {}, el('p', { className: free ? 'good' : 'dim', textContent: 'Yetenek puanı: ' + free + '. Her seviyede 1, 10’dan sonra 2 puan gelir.' }), el('div', { className: 'tree' }, el('div', {}, el('h4', { textContent: 'Aktif' }), ...SKILLS[P.cls].map(s => row(s, skRank(s.id), P.lvl >= s.lvl, () => actionTip(s.id), s.id, () => { P.sk[s.id] = (P.sk[s.id] || 0) + 1; sfx('win'); save(); buildBar(); renderPanel(); }))),
+    return ['Yetenekler', el('div', {}, el('p', { className: free ? 'good' : 'dim', textContent: 'Yetenek puanı: ' + free + '. Her seviyede 1, 30’dan sonra 2 puan gelir.' }), el('div', { className: 'tree' }, el('div', {}, el('h4', { textContent: 'Aktif' }), ...SKILLS[P.cls].map(s => row(s, skRank(s.id), P.lvl >= s.lvl, () => actionTip(s.id), s.id, () => { P.sk[s.id] = (P.sk[s.id] || 0) + 1; sfx('win'); save(); buildBar(); renderPanel(); }))),
       el('div', {}, el('h4', { textContent: 'Pasif' }), ...PASSIVES[P.cls].map(p => row(p, P.pv[p.id] || 0, (P.pv[p.id] || 0) > 0, () => passiveTip(p), undefined, () => { P.pv[p.id] = (P.pv[p.id] || 0) + 1; sfx('win'); save(); renderPanel(); })), el('h4', { textContent: 'Eylemler' }), ...Object.keys(ACTIONS).map(k => { const a = ACTIONS[k], ic = el('div', { className: 'slot', innerHTML: skillSvg(a) }); ic.style.setProperty('--sk', a.c); dragFrom(ic, { act: k }); const e = el('div', { className: 'skill' }, ic, el('div', {}, el('strong', { textContent: a.name }))); e._tip = () => actionTip(k); return e; }))),
       el('div', { className: 'row' }, btn('Puanları sıfırla: ' + cost + ' altın', () => { if (spent && spend(cost)) { P.sk = {}; P.pv = {}; sfx('heal'); save(); buildBar(); renderPanel(); } }, { disabled: !spent || P.gold < cost }), el('span', { className: 'dim', textContent: 'Simgeyi skill bar’a sürükle, yuvaya sağ tık boşaltır.' })))];
   },
@@ -193,19 +192,13 @@ const PANELS = {
     const s = stats(), rows = [['guc', 'Güç', 'Saldırıyı artırır'], ['can', 'Dayanıklılık', 'Canı artırır'], ['zeka', 'Zekâ', 'Mana ve yetenek gücü']];
     return [P.name, el('div', { className: 'cols' }, el('div', {}, el('p', { textContent: NATIONS[P.nation].name + ', ' + P.lvl + '. seviye ' + cls().name }), el('p', { className: P.pts ? 'good' : 'dim', textContent: 'Dağıtılacak puan: ' + P.pts }),
       ...rows.map(([k, n, d]) => el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: n + ' ' + P.st[k] }), el('span', { textContent: d })), btn('Artır', () => { if (P.pts) { P.pts--; P.st[k]++; save(); renderPanel(); } }, { disabled: !P.pts })))),
-      el('div', { className: 'detail' }, ...[['Saldırı', s.atk], ['Savunma', s.def], ['Can', s.hp], ['Mana', s.mp], ['Kritik', '%' + s.crit], ['Yetenek gücü', '%' + Math.round(s.skill * 100)], ['Can çalma', '%' + s.leech], ['Hasar azaltma', '%' + s.red], ['Hareket hızı', '+%' + s.spd], ['Altın bulma', '+%' + s.gold], ['Şeref', P.honor + ' (' + rankOf(P.honor) + ')'], ['Kesilen', P.kills]].map(([a, b]) => el('p', { className: 'line' }, el('span', { textContent: a }), el('strong', { textContent: b })))))];
-  },
-  quest() {
-    const q = QUESTS[P.quest], done = P.qn >= q.n, g = q.gear && ITEM_NAMES[q.gear[0] === 'weapon' ? cls().weapon : q.gear[0]][q.gear[1]];
-    return ['Komutan Tuğrul', el('div', {}, el('p', { className: 'big', textContent: done ? 'İyi iş çıkardın. Payın hazır.' : q.text }), el('p', { textContent: MOBS[q.mob].name + ': ' + P.qn + ' / ' + q.n + ' · ' + ZONES.find(z => z.id === MOBS[q.mob].zone).name }), el('p', { className: 'gold', textContent: 'Ödül: ' + q.gold + ' altın, ' + q.xp + ' tecrübe' + (g ? ', ' + g : '') }),
-      el('div', { className: 'row' }, done ? btn('Ödülü al', () => { P.gold += q.gold; if (q.gear) giveItem(makeItem(q.gear[0], q.gear[1], 1, 0, cls().weapon)); P.quest = q.repeat ? P.quest : Math.min(P.quest + 1, QUESTS.length - 1); P.qn = 0; gainXp(q.xp); sfx('win'); save(); renderPanel(); }, { className: 'main' }) : btn('Yola çık', closePanel, { className: 'main' })), el('h4', { textContent: 'Sancak Savaşı' }), el('p', { textContent: 'Sınırda üç sancak için iki tarafın askerleri çarpışır. Halkasında durduğun sancak sana geçer, tuttukça puan yazar. 150 puana ilk ulaşan kazanır.' }), el('p', { className: 'gold', textContent: 'Zafer ödülü: altın, 60 şeref, tecrübe ve en az Middle bir eşya' }), el('div', { className: 'row' }, ...(NET.on ? netWarButtons() : [btn(P.lvl < 3 ? '3. seviyede açılır' : evOn() ? 'Kızıl gecede olmaz' : 'Savaşa katıl', () => warStart(), { disabled: !warReady() })])))];
+      el('div', { className: 'detail' }, ...[['Saldırı', s.atk], ['Savunma', s.def], ['Can', s.hp], ['Mana', s.mp], ['Kritik', '%' + num(s.crit)], ['Yetenek gücü', '%' + Math.round(s.skill * 100)], ['Can çalma', '%' + num(s.leech)], ['Hasar azaltma', '%' + num(s.red)], ['Hareket hızı', '+%' + num(s.spd)], ['Altın bulma', '+%' + s.gold], ['Şeref', P.honor + ' (' + rankOf(P.honor) + ')'], ['Kesilen', P.kills]].map(([a, b]) => el('p', { className: 'line' }, el('span', { textContent: a }), el('strong', { textContent: b })))))];
   },
   potion() {
     return ['İksirci Ayla', el('div', {}, el('p', { className: 'gold', textContent: P.gold.toLocaleString('tr') + ' altının var' }), buyRow('Can iksiri', 'Canın %45’i. Sende ' + P.hpPot + ' tane', 18, () => P.hpPot++), buyRow('5 can iksiri', 'Toplu fiyat', 80, () => P.hpPot += 5), buyRow('Mana iksiri', 'Mananın %45’i. Sende ' + P.mpPot + ' tane', 15, () => P.mpPot++), buyRow('5 mana iksiri', 'Toplu fiyat', 65, () => P.mpPot += 5), buyRow('Kutsama parşömeni', 'Basma tutmazsa eşya yanmaz. Sende ' + P.scroll + ' tane', 900, () => P.scroll++))];
   },
   smith() {
-    const tabs = el('div', { className: 'row tabs' }, ...[['up', '+ basma'], ['shop', 'Dükkân']].map(([k, n]) => btn(n, () => { smithTab = k; selected = null; upMsg = null; renderPanel(); }, { className: smithTab === k ? 'main' : '' })), el('span', { className: 'gold', textContent: P.gold.toLocaleString('tr') + ' altın' }));
-    if (smithTab === 'shop') return ['Demirci Baran', el('div', {}, tabs, el('div', { className: 'shop' }, ...[0, 1, 2].flatMap(t => Object.keys(SLOTS).map(s => { const it = makeItem(s, t, 0, 0, cls().weapon), pr = Math.round(TIER_PRICE[t] * (s === 'weapon' ? 1.2 : s === 'armor' ? 1 : DEF_SLOTS.includes(s) && s !== 'helm' ? 0.45 : 0.7)); const r = buyRow(itemName(it), itemStats(it).join(', ') + ', Sv ' + TIER_LVL[t], pr, () => giveItem(it), P.inv.length >= BAG); r.prepend(el('img', { className: 'thumb', alt: '', src: itemIcon(it.kind, t) })); return r; }))))];
+    const tabs = el('div', { className: 'row tabs' }, el('span', { className: 'gold', textContent: P.gold.toLocaleString('tr') + ' altın' }), el('span', { className: 'dim', textContent: 'Silah ve zırh için güney yolundaki tezgâhlara uğra.' }));
     const all = [...Object.values(P.eq).filter(Boolean), ...[...P.inv].sort(byWorth)], it = selected, right = el('div', {});
     if (it && it.plus < 10) {
       const ch = UP_CHANCE[it.plus], cost = upCost(it), next = { ...it, plus: it.plus + 1 };
@@ -247,8 +240,8 @@ $('gfx').onclick = () => {
   try { localStorage.setItem(QKEY, JSON.stringify(quality.manual ? n : null)); } catch (e) { } gfxLabel();
 };
 const soundLabel = () => { $('snd').textContent = 'Ses: ' + (muted ? 'Kapalı' : 'Açık'); }; soundLabel(); $('snd').onclick = () => { muted = !muted; soundLabel(); };
-gfxLabel(); $('resume').onclick = lock; $('revive').onclick = revive; $('pclose').onclick = closePanel;
-for (const [id, f] of [['bInv', () => openPanel('inv')], ['bSkill', () => openPanel('skill')], ['bChar', () => openPanel('char')], ['bMap', () => openPanel('map')], ['bAch', () => openPanel('ach')], ['bCam', toggleCam], ['bNet', () => openPanel('net')], ['bRank', () => openPanel('rank')]]) $(id).onclick = e => { e.currentTarget.blur(); if (mode === 'play') f(); };
+gfxLabel(); $('resume').onclick = lock; $('revive').onclick = revive; $('pclose').onclick = () => closePanel();
+for (const [id, f] of [['bInv', () => openPanel('inv')], ['bSkill', () => openPanel('skill')], ['bChar', () => openPanel('char')], ['bMap', () => openPanel('map')], ['bAch', () => openPanel('ach')], ['bCam', toggleCam], ['bNet', () => openPanel('net')], ['bRank', () => openPanel('rank')], ['bBook', () => openPanel('book')], ['bMob', () => { mobSel = null; openPanel('mobs'); }]]) $(id).onclick = e => { e.currentTarget.blur(); if (mode === 'play') f(); };
 $('fpsb').onclick = () => { showFps = !showFps; $('fps').hidden = !showFps; $('fpsb').textContent = 'FPS: ' + (showFps ? 'Açık' : 'Kapalı'); };
 $('tomenu').onclick = () => { save(); netLeave(); warReset(); eventReset(); hand.visible = slash.visible = targetMark.visible = wpMark.visible = false; loots.forEach(l => l.tag && (l.tag.style.display = 'none')); if (hero) hero.visible = false; camera.rotation.set(0, 0, 0); mobs.forEach(m => { m.plate.style.display = 'none'; m.pv = false; }); npcs.forEach(n => n.plate.style.display = 'none'); setMode('menu'); renderMenu(); };
 setNation(selNation); makeMap(); spawnMobs(); npcs.forEach(n => n.plate.style.display = 'none'); mobs.forEach(m => m.plate.style.display = 'none');

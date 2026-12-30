@@ -2,7 +2,7 @@
 const SAVE_KEY = 'demir-sancak-kayit-1';
 let P = null;                 // kaydedilen karakter
 let mode = 'menu';            // menu | play | pause | panel | dead
-const pl = { pos: new V3(0, 0, 0), vy: 0, yaw: Math.PI, pitch: 0, hp: 1, mp: 1, cds: [0, 0, 0, 0, 0, 0], buffs: {}, townCd: 0, vx: 0, vz: 0, target: null, auto: false, potCd: 0, atkCd: 0, swing: 0, combat: 0, skm: 1, gcd: 0, queue: null, dash: null, dead: false, bob: 0, shake: 0, onGround: true };
+const pl = { pos: new V3(0, 0, 0), vy: 0, yaw: Math.PI, pitch: 0, hp: 1, mp: 1, cds: Array(7).fill(0), buffs: {}, townCd: 0, vx: 0, vz: 0, target: null, auto: false, potCd: 0, atkCd: 0, swing: 0, combat: 0, skm: 1, gcd: 0, queue: null, dash: null, dead: false, bob: 0, shake: 0, onGround: true };
 const keys = {}; let firing = false, dragLook = false, time = 0, last = 0;
 const timers = []; const after = (t, fn) => { const k = pl.skm, tap = NET.tap; timers.push({ t, fn() { const o = pl.skm, q = NET.tap; pl.skm = k; NET.tap = tap; fn(); pl.skm = o; NET.tap = q; } }); }; // gecikmeli vuruş, yeteneğin seviyesini hatırlar
 
@@ -31,7 +31,7 @@ function bonus() {
   const b = { guc: 0, can: 0, zeka: 0, crit: 0, leech: 0, red: 0, spd: 0, gold: 0, atk: 0, hp: 0, mp: 0, skill: 0 }, put = (o, k = 1) => { for (const q in o) b[q] += o[q] * k; };
   for (const s in P.eq) if (P.eq[s] && P.eq[s].af) for (const [k, v] of P.eq[s].af) b[k] += v;
   const n = setCounts(); for (const k in n) for (const [c, o] of SET_BONUS) if (n[k] >= c) put(o);
-  for (const p of PASSIVES[P.cls]) if (P.pv[p.id]) put(p.b, P.pv[p.id]); return b;
+  for (const p of PASSIVES[P.cls]) if (P.pv[p.id]) put(p.b, P.pv[p.id]); const pb = petBonus(); if (pb) put(pb); return b;
 }
 function stats() {
   const e = P.eq, B = bonus(), pw = s => e[s] ? itemPower(e[s]) : 0, guc = P.st.guc + B.guc, zeka = P.st.zeka + B.zeka; let def = Math.floor(P.lvl / 2), hp = (85 + P.lvl * 14) * cls().hpMul + (P.st.can + B.can) * 9;
@@ -42,19 +42,21 @@ function stats() {
     crit: 6 + pw('ring') + B.crit + (pl.buffs.focus ? 35 : 0), skill: (1 + zeka * 0.025 + pw('neck') * 0.01) * (1 + B.skill / 100) * pl.skm,
   };
 }
-// Yetenek seviyesi: açılınca 1, puan verdikçe 5'e kadar
+const mit = s => { const k = 60 + 9 * P.lvl; return k / (k + s.def * 1.4); }; // savunmanın geçirdiği hasar oranı
+// Yetenek seviyesi: açılınca 1, puan verdikçe 10'a kadar
 const skDef = id => SKILLS[P.cls].find(s => s.id === id), skRank = id => { const s = skDef(id); return !s || P.lvl < s.lvl ? 0 : 1 + (P.sk[id] || 0); };
-const skTotal = () => P.lvl - 1 + Math.max(0, P.lvl - 9), skFree = () => skTotal() - Object.values(P.sk).reduce((a, b) => a + b, 0) - Object.values(P.pv).reduce((a, b) => a + b, 0);
+const skTotal = () => P.lvl - 1 + Math.max(0, P.lvl - 30), skFree = () => skTotal() - Object.values(P.sk).reduce((a, b) => a + b, 0) - Object.values(P.pv).reduce((a, b) => a + b, 0);
 const skMul = r => 1 + SK_DMG * Math.max(0, r - 1), cdMax = i => { const s = SKILLS[P.cls][i]; return s.cd * (1 - SK_CD * Math.max(0, skRank(s.id) - 1)); };
 const BAR_N = 8, BAR_P = 3;
 function newChar(name, c, nation) {
-  P = normalize({ name, cls: c, nation, lvl: 1, xp: 0, gold: 40, pts: 0, st: { guc: 0, can: 0, zeka: 0 }, inv: [], eq: { weapon: makeItem('weapon', 0, 0, 0, CLASSES[c].weapon) }, hpPot: 5, mpPot: 5, scroll: 1, quest: 0, qn: 0, honor: 0, kills: 0 });
+  P = normalize({ name, cls: c, nation, lvl: 1, xp: 0, gold: 40, pts: 0, st: { guc: 0, can: 0, zeka: 0 }, inv: [], eq: {}, hpPot: 5, mpPot: 5, scroll: 1, q: { silah: [0] }, qd: {}, track: 'silah', honor: 0, kills: 0 });
 }
 // Eski kayıtlara yeni yuvaları ve skill bar'ı ekler
 function normalize(p) {
   for (const s in SLOTS) p.eq[s] = p.eq[s] || null;
   const ok = k => !k || ACTIONS[k] || SKILLS[p.cls].some(s => s.id === k);
-  if (!Array.isArray(p.bar) || p.bar.length !== BAR_N * BAR_P || !p.bar.every(ok)) p.bar = [...SKILLS[p.cls].map(s => s.id), 'hp', 'mp', 'town', ...Array(BAR_N * BAR_P - 9).fill(null)];
+  if (!Array.isArray(p.bar) || p.bar.length !== BAR_N * BAR_P || !p.bar.every(ok)) { const k = SKILLS[p.cls].map(s => s.id), b = [...k.slice(0, 6), 'hp', 'mp', k[6], 'town', 'roll']; p.bar = [...b, ...Array(BAR_N * BAR_P - b.length).fill(null)]; }
+  if (!p.q) { p.q = {}; p.qd = p.lvl > 1 || p.eq.weapon ? { silah: 1, zirh: 1, kusan: 1 } : {}; if (!p.eq.weapon) p.q.silah = [0]; } p.qd = p.qd || {}; for (const k in p.q) if (!questById[k]) delete p.q[k]; p.pets = p.pets || []; p.lvl = clamp(p.lvl | 0, 1, MAX_LVL);
   p.page = p.page || 0; p.sk = p.sk || {}; p.pv = p.pv || {}; p.store = p.store || []; p.disc = p.disc || {}; p.ct = p.ct || {}; p.ach = p.ach || {}; if (p.wings && !p.ct.evren) p.ct.evren = 1; for (const l of [p.inv, p.store, Object.values(p.eq)]) for (const it of l) if (it && !it.af) it.af = rollAffixes(it.slot, it.tier, it.rar); return p;
 }
 const saveKey = () => SAVE_KEY + (NET.user ? '-' + NET.user.uid : ''); let saveMem = {}; // hesaplı oyuncunun kaydı ayrı durur ve buluta gider
@@ -66,15 +68,15 @@ function gainXp(n) {
   P.xp += n;
   while (P.lvl < MAX_LVL && P.xp >= xpNeed(P.lvl)) {
     P.xp -= xpNeed(P.lvl); P.lvl++; P.pts += 3; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
-    sfx('lvl'); ring(pl.pos, 5, 0xffd46a, 0.9); banner('Seviye ' + P.lvl, (P.lvl > 9 ? '2 yetenek' : '1 yetenek') + ' ve 3 stat puanı kazandın (K, C)');
-    const sk = SKILLS[P.cls].find(q => q.lvl === P.lvl); if (sk) log('Yeni yetenek açıldı: ' + sk.name + ' (K)', 'good');
+    sfx('lvl'); ring(pl.pos, 5, 0xffd46a, 0.9); banner('Seviye ' + P.lvl, (P.lvl > 30 ? '2 yetenek' : '1 yetenek') + ' ve 3 stat puanı kazandın (K, C)');
+    const sk = SKILLS[P.cls].find(q => q.lvl === P.lvl); if (sk) { log('Yeni yetenek açıldı: ' + sk.name + ' (K)', 'good'); const e = P.bar.indexOf(null); if (!P.bar.includes(sk.id) && e >= 0) { P.bar[e] = sk.id; buildBar(); } } const nq = QUESTS.filter(q => q.lvl === P.lvl && !q.repeat && qState(q) === 'new').length; if (nq) log(nq + ' yeni görev açıldı (G)', 'good');
   }
   if (P.lvl >= MAX_LVL) P.xp = 0;
 }
-function giveItem(it) {
+function giveItem(it, bought) { // bought: pazardan alındı, bulunmadı
   if (P.inv.length >= BAG && P.store.length < STORE) { P.store.push(it); log('Çanta dolu, ' + itemName(it) + ' depoya gitti', 'r' + it.rar); return; }
   if (P.inv.length >= BAG) { P.gold += itemValue(it); log('Çanta dolu, ' + itemName(it) + ' satıldı: ' + itemValue(it) + ' altın', 'bad'); return; }
-  P.inv.push(it); log(itemName(it) + (it.rar ? ' (' + RARITY[it.rar].name + ')' : '') + ' bulundu', 'r' + it.rar); if (it.rar === 3) { banner(itemName(it), 'Unique eşya buldun!'); sfx('lvl'); bump('uniq'); }
+  P.inv.push(it); log(itemName(it) + (it.rar ? ' (' + RARITY[it.rar].name + ')' : '') + (bought ? ' alındı' : ' bulundu'), 'r' + it.rar); if (it.rar === 3 && !bought) { banner(itemName(it), 'Unique eşya buldun!'); sfx('lvl'); bump('uniq'); if (NET.on) netAll({ k: 'uq', t: itemName(it) }); }
 }
 
 // ---- dövüş ----
@@ -108,18 +110,15 @@ function killMob(m) {
   const f = clamp(1 - (P.lvl - d.lvl - 4) * 0.15, 0.15, 1), xp = Math.round(mobXp(d) * f);
   log(d.name + ' öldü: +' + xp + ' tecrübe'); gainXp(xp);
   if (d.honor) { const r = rankOf(P.honor); P.honor += d.honor; log('+' + d.honor + ' şeref puanı', 'good'); if (rankOf(P.honor) !== r) banner(rankOf(P.honor), 'Yeni rütbe'); }
-  const q = QUESTS[P.quest]; if (q && q.mob === m.kind && P.qn < q.n && ++P.qn === q.n) { log('Görev tamam. Komutan Tuğrul’a dön.', 'good'); sfx('win'); }
-  const c = { gold: Math.round(d.lvl * rand(4, 8) * (d.boss ? 25 : d.elite ? 5 : 1) * (1 + stats().gold / 100)) };
-  if (rnd() < (d.boss || d.elite ? 1 : 0.24)) {
-    const slot = pick(['weapon', 'weapon', 'armor', 'helm', 'pants', 'glove', 'boots', 'neck', 'ring']), base = d.lvl < 5 ? 0 : d.lvl < 9 ? 1 : d.lvl < 14 ? 2 : 3;
-    c.item = makeItem(slot, d.boss ? 3 : clamp(base + (rnd() < 0.15 ? 1 : 0), 0, 3), rollGrade(DROP_GRADE[d.boss ? 'boss' : d.elite ? 'elite' : 'mob']), rnd() < 0.2 ? 1 + Math.floor(rnd() * 3) : 0, cls().weapon);
-  }
+  questHit(g => g.t === 'kill' && g.mob === m.kind);
+  const c = { gold: Math.round(d.lvl * rand(4, 8) * (d.boss ? 25 : d.elite ? 5 : 1) * (1 + stats().gold / 100)) }, grade = DROP_GRADE[d.boss ? 'boss' : d.elite ? 'elite' : 'mob'], T = DROPS[m.kind], got = [];
+  for (const e of T) if (rnd() * 100 < e[2] * (d.elite ? 3 : 1)) got.push(e); while (got.length < (d.boss ? 2 : d.elite ? 1 : 0)) got.push(pick(T)); const items = got.map(e => dropItem(e, rollGrade(grade), rnd() < 0.2 ? 1 + Math.floor(rnd() * 3) : 0)); c.item = items.shift();
   if (rnd() < 0.18) c.hpPot = 1; if (rnd() < 0.12) c.mpPot = 1; if (rnd() < (d.boss ? 1 : 0.03)) c.scroll = 1;
-  dropLoot(m, c); if (d.boss) banner('Gorum devrildi', 'Sınır bu gece rahat uyuyacak'); if (d.elite) bump('elite'); else checkAch(); save();
+  dropLoot(m, c); items.forEach((item, i) => { const a = i * 2.2 + 1; dropLoot({ pos: { x: m.pos.x + Math.cos(a) * 1.5 * (d.scale || 1), z: m.pos.z + Math.sin(a) * 1.5 * (d.scale || 1) } }, { gold: 0, item }); }); if (d.boss) banner(d.name + ' devrildi', 'Ganimet senin'); if (d.elite) bump('elite'); else checkAch(); save();
 }
 function hurt(dmg, src) {
   if (pl.dead || mode === 'menu' || (mode !== 'play' && !NET.on)) return; if (pl.iframe > 0) return dodged();
-  const s = stats(); dmg = Math.max(1, Math.round(dmg * rand(0.88, 1.12) * 100 / (100 + s.def * 1.4) * (1 - s.red / 100) * (pl.buffs.ward ? 0.45 : 1) * (pl.buffs.bless ? 0.75 : 1)));
+  const s = stats(); dmg = Math.max(1, Math.round(dmg * rand(0.88, 1.12) * mit(s) * (1 - s.red / 100) * (pl.buffs.ward ? 0.45 : 1) * (pl.buffs.bless ? 0.75 : 1)));
   pl.hp -= dmg; pl.combat = 6; pl.shake = 0.25; sfx('hurt');
   const v = $('hurt'); v.style.transition = 'none'; v.style.opacity = 0.75; requestAnimationFrame(() => { v.style.transition = 'opacity .5s'; v.style.opacity = 0; });
   if (src) { const a = Math.atan2(src.pos.x - pl.pos.x, src.pos.z - pl.pos.z) - pl.yaw; const e = $('hurtdir'); e.style.transform = 'rotate(' + (Math.PI - a) + 'rad)'; e.style.opacity = 1; clearTimeout(hurt.t); hurt.t = setTimeout(() => e.style.opacity = 0, 500); }
@@ -243,7 +242,7 @@ addEventListener('keydown', e => {
   if (mode === 'menu' || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'F1', 'F2', 'F3', 'F9'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
-  if (mode === 'panel') { if (['Escape', 'KeyE', 'KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyJ', 'KeyO', 'KeyL', 'Tab'].includes(e.code)) { e.preventDefault(); closePanel(); } return; }
+  if (mode === 'panel') { if (['Escape', 'KeyE', 'KeyI', 'KeyC', 'KeyK', 'KeyM', 'KeyJ', 'KeyO', 'KeyL', 'KeyG', 'KeyH', 'Tab'] /* aynı tuş kapatır */.includes(e.code)) { e.preventDefault(); closePanel(); } return; }
   if (e.code === 'Escape' && mode === 'play') return setMode('pause');
   if (mode !== 'play') return;
   keys[e.code] = true;
@@ -252,15 +251,21 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyZ') nextTarget(); else if (e.code === 'KeyR') toggleAuto();
   else if (e.code === 'KeyV' || e.code === 'F9') toggleCam();
   else if (e.code === 'KeyI' || e.code === 'Tab') openPanel('inv'); else if (e.code === 'KeyC') openPanel('char'); else if (e.code === 'KeyK') openPanel('skill');
-  else if (e.code === 'KeyE') { const n = nearNpc(); if (n && !(nearHorn() && Math.hypot(n.x - pl.pos.x, n.z - pl.pos.z) > 2.6)) openPanel(n.id); else if (nearHorn()) summon(); }
+  else if (e.code === 'KeyE') { const n = nearNpc(); if (n && !(nearHorn() && Math.hypot(n.x - pl.pos.x, n.z - pl.pos.z) > 2.6)) { talkTo(n.id); openPanel(n.id); } else if (nearHorn()) summon(); }
   else if (e.code === 'Space') flapWings(); else if (e.code === 'KeyQ') roll(); else if (e.code === 'KeyJ') openPanel('ach');
-  else if (e.code === 'KeyM') openPanel('map');
+  else if (e.code === 'KeyM') openPanel('map'); else if (e.code === 'KeyG') openPanel('book'); else if (e.code === 'KeyH') { mobSel = null; openPanel('mobs'); }
   else if (NET.on && netKey(e)) return;
   else if (e.code === 'KeyN') { muted = !muted; soundLabel(); log(muted ? 'Ses kapalı' : 'Ses açık'); }
 });
-const nearNpc = () => npcs.find(n => pl.pos.y < 3 && Math.hypot(n.x - pl.pos.x, n.z - pl.pos.z) < 3.6);
+const nearNpc = () => npcs.filter(n => pl.pos.y < 3 && Math.hypot(n.x - pl.pos.x, n.z - pl.pos.z) < 3.6).sort((a, b) => Math.hypot(a.x - pl.pos.x, a.z - pl.pos.z) - Math.hypot(b.x - pl.pos.x, b.z - pl.pos.z))[0];
 
 // ---- döngü ----
+function takeLoot(l) { // oyuncu ya da evcil hayvanı alır
+  const full = l.item && P.inv.length >= BAG; if (full && !l.gold) { if (!l.told) { l.told = 1; log('Çanta dolu, ' + itemName(l.item) + ' yerde kaldı', 'bad'); } return; }
+  if (l.gold) { P.gold += l.gold; log('+' + l.gold.toLocaleString('tr') + ' altın', 'gold'); } if (l.item && !full) giveItem(l.item);
+  if (l.hpPot) { P.hpPot++; log('Can iksiri bulundu'); } if (l.mpPot) { P.mpPot++; log('Mana iksiri bulundu'); } if (l.scroll) { P.scroll++; log('Kutsama parşömeni bulundu', 'r2'); }
+  sfx('gold'); save(); if (full) l.gold = l.hpPot = l.mpPot = l.scroll = 0; else l.gone = 1;
+}
 function updatePlayer(dt) {
   const s = stats(); let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0); let r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   pl.yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * dt * 2.2; pl.pitch = clamp(pl.pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * dt * 1.4, -1.45, 1.45);
@@ -284,7 +289,7 @@ function updatePlayer(dt) {
   }
   for (const m of mobs) if (!m.dead && !m.fly && pl.pos.y < m.pos.y + m.h && !(pl.dash && pl.dash.roll)) { const dx = pl.pos.x - m.pos.x, dz = pl.pos.z - m.pos.z, d = Math.hypot(dx, dz), R = 0.35 + m.r; if (d < R && d > 0.01) { pl.pos.x += dx / d * (R - d); pl.pos.z += dz / d * (R - d); } }
   collide(pl.pos, 0.4, pl.pos.y);
-  const R = Math.hypot(pl.pos.x, pl.pos.z); if (R > 192) { pl.pos.x *= 192 / R; pl.pos.z *= 192 / R; }
+  const R = Math.hypot(pl.pos.x, pl.pos.z); if (R > 360) { pl.pos.x *= 360 / R; pl.pos.z *= 360 / R; }
   const gy = floorY(pl.pos);
   if (pl.onGround && keys.Space) { pl.vy = 7; pl.onGround = false; }
   pl.vy -= 19 * dt; if (pl.glide) pl.vy = Math.max(pl.vy, -1.9 - dive * 9); pl.pos.y += pl.vy * dt; if (pl.pos.y > 46) { pl.pos.y = 46; pl.vy = Math.min(0, pl.vy); }
@@ -303,22 +308,17 @@ function updatePlayer(dt) {
 
   for (let i = loots.length; i--;) {
     const l = loots[i]; l.g.rotation.y += dt * 1.5; l.life -= dt; const d = Math.hypot(l.g.position.x - pl.pos.x, l.g.position.z - pl.pos.z);
-    const near = d < 1.9 && Math.abs(l.g.position.y - pl.pos.y) < 2.5, full = near && l.item && P.inv.length >= BAG;
-    if (full && !l.gold) { if (!l.told) { l.told = 1; log('Çanta dolu, ' + itemName(l.item) + ' yerde kaldı', 'bad'); } if (l.life <= 0) { dropGone(l); loots.splice(i, 1); } continue; }
-    if (near) {
-      P.gold += l.gold; log('+' + l.gold + ' altın', 'gold'); if (l.item && !full) giveItem(l.item);
-      if (l.hpPot) { P.hpPot++; log('Can iksiri bulundu'); } if (l.mpPot) { P.mpPot++; log('Mana iksiri bulundu'); } if (l.scroll) { P.scroll++; log('Kutsama parşömeni bulundu', 'r2'); }
-      sfx('gold'); save(); if (full) { l.gold = l.hpPot = l.mpPot = l.scroll = 0; continue; }
-    }
-    if (near || l.life <= 0) { dropGone(l); loots.splice(i, 1); }
+    if (d < 1.9 && Math.abs(l.g.position.y - pl.pos.y) < 2.5 && !l.gone) takeLoot(l);
+    if (l.gone || l.life <= 0) { l.gone = 1; dropGone(l); loots.splice(i, 1); }
   }
+  updatePet(dt); questTick(dt);
   for (const n of npcs) { const a = Math.atan2(pl.pos.x - n.x, pl.pos.z - n.z), d = Math.hypot(pl.pos.x - n.x, pl.pos.z - n.z); if (d < 12) n.g.rotation.y = a; n.g.userData.head.rotation.x = Math.sin(time * 1.3 + n.x) * 0.05; }
   const z = town ? { name: 'Sancak Kasabası', lvl: 'güvenli bölge' } : ZONES.find(q => Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < q.r + 6);
   if (z && z.name !== pl.zone) { pl.zone = z.name; if (!P.disc[z.name]) { P.disc[z.name] = 1; if (!town) log('Harita: ' + z.name + ' keşfedildi', 'good'); } banner(z.name, town ? 'Güvenli bölge' : 'Seviye ' + z.lvl); }
 }
 function tick(dt) {
   if (mode === 'menu') {
-    time += dt; const a = time * 0.035 + 0.55; camera.position.set(Math.sin(a) * 62, 19, Math.cos(a) * 62); camera.lookAt(0, 6, 0);
+    time += dt; const a = time * 0.035 + 0.55; camera.position.set(Math.sin(a) * 82, 24, Math.cos(a) * 82); camera.lookAt(0, 6, 0);
     updateMobs(dt, false); menuDragon(dt); updateFx(dt); updateWorld(time, new V3(), dt);
   } else if (mode === 'play') {
     time += dt;
@@ -338,9 +338,9 @@ function frame(now) {
   if (mode === 'play') adaptQuality(raw);
 }
 function startGame() {
-  setNation(P.nation); pl.dead = false; pl.cds = [0, 0, 0, 0, 0, 0]; pl.buffs = {}; pl.target = null; pl.auto = false; pl.townCd = 0; pl.gcd = 0; pl.queue = null; pl.skm = 1; pl.lean = 0; pl.zone = null; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
+  setNation(P.nation); pl.dead = false; pl.cds = Array(7).fill(0); pl.buffs = {}; pl.target = null; pl.auto = false; pl.townCd = 0; pl.gcd = 0; pl.queue = null; pl.skm = 1; pl.lean = 0; pl.zone = null; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
   loots.splice(0).forEach(dropGone); shots.splice(0).forEach(q => scene.remove(q.g)); timers.length = 0;
   warReset(); spawnMobs(); eventReset(); pl.poison = null; pl.rollT = pl.rollCd = pl.iframe = 0; checkAch(); goTown(); refreshHand(); buildHud(); placeCamera(1); warmUp(); dyn.wait = 1.5; dyn.gpu = 0; save(); lock();
-  log('WASD yürü, sol tık vur, 1-8 skill bar, V kamera'); log('Z hedef seç, R otomatik saldır, I envanter, K yetenek, M harita'); log('Komutan Tuğrul ilk görevini verdi: güney kapısından çık', 'good');
+  log('WASD yürü, sol tık vur, 1-8 skill bar, V kamera'); log('Z hedef seç, R otomatik saldır, I envanter, K yetenek, M harita'); log('G görev defteri, H canavar defteri', 'good'); if (P.q.silah && !P.eq.weapon) log('Silahçı Kaya seni bekliyor: güney yolunun solundaki tezgâh', 'good');
 }
 setInterval(() => { if (mode === 'play') save(); }, 10000);

@@ -5,7 +5,7 @@ const NATS = ['akdogan', 'karakurt'], inParty = uid => NET.party.includes(uid), 
 let sendT = 0, mobT = 0, mobN = 0, warT = 0, evT = 0, fxQ = [], preyU = null, preyT = 0, lastAct = 0, lastHit = null, wasDead = false, invite = null, warSeenT = 0; const dTo = { p: new V3(), r: [0, 0, 0], v: new V3(), on: false };
 
 // ---- kanaldaki oyuncunun gövdesi ----
-function eqFrom(e, c) { const o = {}; for (const s in SLOTS) { const q = e && e[s]; o[s] = Array.isArray(q) ? { slot: s, tier: clamp(num0(q[0]) | 0, 0, 3), rar: clamp(num0(q[1]) | 0, 0, 3), plus: clamp(num0(q[2]) | 0, 0, 10), kind: s === 'weapon' ? CLASSES[c].weapon : s, af: [] } : null; } return o; }
+function eqFrom(e, c) { const o = {}; for (const s in SLOTS) { const q = e && e[s]; o[s] = Array.isArray(q) ? { slot: s, tier: clamp(num0(q[0]) | 0, 0, TIERS - 1), rar: clamp(num0(q[1]) | 0, 0, 3), plus: clamp(num0(q[2]) | 0, 0, 10), kind: s === 'weapon' ? CLASSES[c].weapon : s, af: [] } : null; } return o; }
 function dressPeer(r) {
   const old = r.g; if (old) freeModel(old); const g = r.g = heroModel(r.c, r.na, r.eq || eqFrom(null, r.c)); if (r.wings) addWings(g); g.visible = false; scene.add(g); if (r.m) { r.m.g = g; }
 }
@@ -17,11 +17,11 @@ function peerJoin(r) {
 function platePeer(r) { r.plate.children[0].textContent = r.title || ''; r.plate.children[1].textContent = r.n + ' · Sv ' + r.l; r.plate.style.setProperty('--n', NATIONS[r.na].css); }
 function peerOpen(r) { netPost(r, spec()); if (NET.war === NET.uid) netPost(r, { k: 'wo', n: NATS.indexOf(WAR.nat) }); if (panel === 'net') renderPanel(); }
 function peerGone(r, quiet) {
-  if (!r.plate) return; foeOff(r); if (r.g) freeModel(r.g); r.g = null; r.plate.remove(); if (inParty(r.uid)) partyDrop(r.uid); if (invite && invite.uid === r.uid) invite = null; if (quiet) return; log(r.n + ' kanaldan çıktı');
+  if (!r.plate) return; foeOff(r); if (r.g) freeModel(r.g); r.g = null; dropPet(r.pet); r.pet = null; r.plate.remove(); if (inParty(r.uid)) partyDrop(r.uid); if (invite && invite.uid === r.uid) invite = null; if (quiet) return; log(r.n + ' kanaldan çıktı');
   if (NET.war === r.uid) { NET.war = null; if (WAR.on) { warReset(); for (const m of mobs) if (m.d.zone === 'sinir') m.dead = m.dead || 4; if (!pl.dead) goTown(); banner('Savaş dağıldı', 'Savaşı açan oyuncu çıktı'); } }
   if (NET.ev === r.uid) { eventReset(); NET.ev = null; dTo.on = false; log('Boruyu çalan oyuncu çıktı, Evren uzaklaştı', 'bad'); }
 }
-function spec() { const e = {}; for (const s in P.eq) if (P.eq[s]) e[s] = [P.eq[s].tier, P.eq[s].rar, P.eq[s].plus]; return { k: 'spec', e, w: P.wings ? 1 : 0, t: P.title || '', l: P.lvl }; }
+function spec() { const e = {}; for (const s in P.eq) if (P.eq[s]) e[s] = [P.eq[s].tier, P.eq[s].rar, P.eq[s].plus]; return { k: 'spec', e, w: P.wings ? 1 : 0, t: P.title || '', l: P.lvl, p: P.pet || '' }; }
 function posePeer(r, dt) {
   const g = r.g, u = g.userData, kind = CLASSES[r.c].weapon, k = 1 - Math.exp(-dt * 11), dead = r.f & 4, air = !(r.f & 1), glide = r.f & 2; r.to.addScaledVector(r.vel, dt); if (r.pos.distanceTo(r.to) > 14) { r.pos.copy(r.to); r.sp = 0; }
   const ox = r.pos.x, oz = r.pos.z; r.pos.lerp(r.to, k); if (!air) r.pos.y = lerp(r.pos.y, Math.max(groundY(r.pos.x, r.pos.z), r.to.y), 0.5); r.yaw += angTo(r.yaw, r.yawTo) * k; r.sp = lerp(r.sp, Math.min(11, Math.hypot(r.pos.x - ox, r.pos.z - oz) / Math.max(dt, 0.001)), Math.min(1, dt * 12));
@@ -39,7 +39,7 @@ function posePeer(r, dt) {
 }
 function updatePeers(dt) {
   for (const r of NET.peers.values()) {
-    if (!r.pos) continue; if (r.seen && !r.g) dressPeer(r); if (r.g) posePeer(r, dt); foeSync(r, dt);
+    if (!r.pos) continue; if (r.seen && !r.g) dressPeer(r); if (r.g) posePeer(r, dt); foeSync(r, dt); if (r.pet) { r.pet.g.visible = r.seen > 0 && r.dist < 60; if (r.pet.g.visible) { const a = r.yaw + 0.9; movePet(r.pet, r.pos.x + Math.sin(a) * 1.9, r.pos.y, r.pos.z + Math.cos(a) * 1.9, dt, Math.max(PETS[r.pet.id].spd, r.sp * 1.25), 0.5); } }
     const p = r.g && r.g.visible && !r.m && r.dist < 60 && mode !== 'dead' && project(r.pos.x, r.pos.y + 2.25, r.pos.z), show = !!p; if (r.pv !== show) r.plate.style.display = (r.pv = show) ? '' : 'none';
     if (p) { r.plate.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; const b = inParty(r.uid) || WAR.on; if (r.pb !== b) { r.pb = b; r.plate.children[2].style.display = b ? '' : 'none'; r.plate.classList.toggle('dost', b); } if (b) r.plate.querySelector('b').style.transform = `scaleX(${r.hp / 100})`; }
   }
@@ -48,7 +48,7 @@ function updatePeers(dt) {
 // ---- gelen mesajlar ----
 const isHost = r => r.uid === NET.hostId, worldMob = i => { const m = mobs[i | 0]; return m && m.id === (i | 0) ? m : null; };
 const ON = {
-  spec(r, m) { r.eq = eqFrom(m.e, r.c); r.wings = !!m.w; r.title = str0(m.t, 24); r.l = clamp(num0(m.l) | 0, 1, MAX_LVL); platePeer(r); if (r.g) dressPeer(r); },
+  spec(r, m) { r.eq = eqFrom(m.e, r.c); r.wings = !!m.w; { const id = Object.hasOwn(PETS, m.p) ? m.p : null; if ((r.pet && r.pet.id) !== (id || undefined)) { dropPet(r.pet); r.pet = id ? newPet(id) : null; if (r.pet) r.pet.pos.copy(r.pos); } } r.title = str0(m.t, 24); r.l = clamp(num0(m.l) | 0, 1, MAX_LVL); platePeer(r); if (r.g) dressPeer(r); },
   s(r, m) {
     const p = v3(m.p), n = performance.now(), dt = clamp((n - (r.st || 0)) / 1000, 0.04, 0.6); if (!r.seen) { r.pos.copy(p); r.vel.set(0, 0, 0); r.yaw = num0(m.y); } else { r.vel.copy(p).sub(r.last).divideScalar(dt); if (r.vel.length() > 45) r.vel.set(0, 0, 0); else r.vel.multiplyScalar(r.via === 'p2p' ? 0.9 : 0.6); }
     r.last = p.clone(); r.to.copy(p); r.st = n; r.seen = 1; r.yawTo = num0(m.y); r.f = m.f | 0; r.hp = clamp(num0(m.h), 0, 100); r.w = m.w | 0; if (r.act !== null && r.act !== m.a) { r.sw = 1; r.bowT = 0; } r.act = m.a; if (r.f & 8 && !(r.rollT > 0) && !r.rolled) { r.rollT = 0.42; r.rollY = num0(m.ry); r.rolled = true; } if (!(r.f & 8)) r.rolled = false;
@@ -60,7 +60,7 @@ const ON = {
     const q = NET.host && worldMob(m.i), d = clamp(num0(m.d), 0, 1e5); if (!q || q.dead) return; (q.by = q.by || {})[r.uid] = 1; q.hp -= d; q.flash = 0.12; if (q.state !== 'chase') q.state = 'chase'; if (m.s && !q.d.boss) { q.stun = clamp(num0(m.s), 0, 4); q.frozen = !!m.z; q.wind = 0; } if (m.o) q.slow = clamp(num0(m.o), 0, 8); if (m.c) q.curse = clamp(num0(m.c), 0, 10); if (q.hp <= 0) netDie(q);
   },
   die(r, m) { const q = worldMob(m.i); if (!q || !isHost(r) || !Array.isArray(m.by) || performance.now() - (q.paid || -1e9) < 10000) return; q.paid = performance.now(); credit(q, m.by); }, // bir yaratık 16 saniyeden önce yeniden doğmaz
-  h(r, m) { const q = isHost(r) && worldMob(m.i); if (!q || pl.dead) return; hurt(mobAtk(q.d), q); const e = q.d.elite; if (e && e.venom && !(pl.iframe > 0)) { if (!pl.poison) log('Zehirlendin', 'bad'); pl.poison = { t: 5 }; } },
+  h(r, m) { const q = isHost(r) && worldMob(m.i); if (!q || pl.dead) return; hurt(mobAtk(q.d), q); const e = q.d.elite; if (q.d.venom || e && e.venom) sting(); },
   slam(r, m) { const q = isHost(r) && worldMob(m.i); if (!q) return; ring(q.pos, 9, 0xff7a3a); burst(q.pos, 0x8a7060, 22, 7, 2.5); if (q.dist < 40) sfx('boom'); slamHit(q); },
   ms(r, m) { const q = isHost(r) && worldMob(m.i); if (q) shoot0({ from: 'm', pos: v3(m.p), dir: v3(m.d).normalize(), speed: clamp(num0(m.v), 5, 40), dmg: mobAtk(q.d), color: q.d.shot, arrow: q.d.weapon === 'bow', src: q }); },
   // ejder
@@ -82,7 +82,7 @@ const ON = {
   wk(r, m) { if (!WAR.on) return; if (m.p || r.uid === NET.war) warPrize({ cap: m.c ? 1 : 0, pos: pl.pos }); if (m.p) log(r.n + ' oyuncusunu devirdin', 'good'); },
   wh(r, m) { if (r.uid === NET.war && WAR.on) hurtPct(clamp(num0(m.p), 0, 0.2), { d: { name: str0(m.n, 20) + ' askeri', war: 1 }, pos: pl.pos }); },
   wdie(r) { if (NET.war === NET.uid && WAR.on && r.w) WAR.score[NATS[r.w - 1] === WAR.nat ? 1 : 0] += 1; },
-  pvp(r, m) { if (!WAR.on || !r.m || pl.dead) return; if (pl.iframe > 0) return dodged(); const s = stats(), pct = clamp(num0(m.f) * 0.11, 0, 0.45); lastHit = { uid: r.uid, t: time }; hurt(pct * s.hp * (100 + s.def * 1.4) / 100 / (1 - s.red / 100), r.m); },
+  pvp(r, m) { if (!WAR.on || !r.m || pl.dead) return; if (pl.iframe > 0) return dodged(); const s = stats(), pct = clamp(num0(m.f) * 0.11, 0, 0.45); lastHit = { uid: r.uid, t: time }; hurt(pct * s.hp / mit(s) / (1 - s.red / 100), r.m); },
   wend(r, m) { if (r.uid !== NET.war) return; NET.war = null; const a = num0(m.s[0]), b = num0(m.s[1]); if (WAR.on) { WAR.score = NATS[m.n] === WAR.nat ? [a, b] : [b, a]; warEnd(); } else log('Sancak Savaşı bitti: ' + NATIONS[NATS[m.n] || 'akdogan'].name + ' ' + Math.floor(a) + ', rakip ' + Math.floor(b)); },
 };
 
@@ -135,7 +135,7 @@ function netMob(m, dt) { // misafir tarafı: yalnızca gösterir
 }
 function sendMobs() {
   const all = ++mobN % 10 === 0, enc = m => m.enc = [m.id, r1(m.pos.x), r1(m.pos.z), r2(m.g.rotation.y), Math.ceil(m.hp), m.dead ? 128 : (m.state === 'chase' ? 1 : 0) | (m.wind > 0 ? 2 : 0) | (m.slam ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.frozen ? 16 : 0) | (m.slow > 0 ? 32 : 0) | (m.curse > 0 ? 64 : 0), m.el]; const l = mobs.filter(m => m.id !== undefined); l.forEach(enc);
-  for (const r of NET.peers.values()) if (r.seen) { const p = (all || r.via !== 'p2p' ? l : l.filter(m => Math.hypot(m.pos.x - r.pos.x, m.pos.z - r.pos.z) < 95)).map(m => m.enc); if (p.length) netPost(r, { k: 'm', l: p }, true); }
+  for (const r of NET.peers.values()) if (r.seen) { const p = (all ? l : l.filter(m => Math.hypot(m.pos.x - r.pos.x, m.pos.z - r.pos.z) < 95)).map(m => m.enc); if (p.length) netPost(r, { k: 'm', l: p }, true); }
 }
 function netHostChange() { if (NET.host) for (const m of mobs) if (m.id !== undefined) { m.home = m.home || m.pos.clone(); m.goal = m.home.clone(); m.net = null; m.wind = 0; m.slam = false; m.by = null; m.stuck = 0; m.wait = rand(0, 3); } }
 
@@ -203,7 +203,7 @@ function netWarButtons() {
 // ---- her kare ----
 function netTick(dt) {
   if (mode === 'menu') return; dragonFollow(dt); updatePeers(dt); if (pl.dead && !wasDead && WAR.on) { const k = lastHit && time - lastHit.t < 6 ? lastHit.uid : null; if (NET.war === NET.uid) WAR.score[1] += 1; else netSend(NET.war, { k: 'wdie' }); if (k) netSend(k, { k: 'wk', c: 0, p: 1 }); } wasDead = pl.dead;
-  if (NET.specDirty) { NET.specDirty = false; netAll(spec()); } if (NET.lv !== P.lvl) { NET.lv = P.lvl; netAll(spec()); }
+  if (NET.specDirty) { NET.specDirty = false; netAll(spec()); } if (NET.lv !== P.lvl || NET.lp !== P.pet) { NET.lv = P.lvl; NET.lp = P.pet; netAll(spec()); }
   if ((sendT -= dt) < 0) { sendT = 0.075; const s = stats(), roll = pl.rollT > 0; netAll({ k: 's', p: [r2(pl.pos.x), r2(pl.pos.y), r2(pl.pos.z)], y: r2(pl.yaw), f: (pl.onGround ? 1 : 0) | (pl.glide ? 2 : 0) | (pl.dead ? 4 : 0) | (roll ? 8 : 0), h: Math.ceil(pl.hp / s.hp * 100), a: pl.combo % 1000, w: WAR.on ? NATS.indexOf(WAR.nat) + 1 : 0, ry: roll ? r2(pl.rollYaw) : 0 }, true); }
   if (NET.host && NET.peers.size && (mobT -= dt) < 0) { mobT = 0.12; sendMobs(); } if (NET.ev === NET.uid && evOn() && (evT -= dt) < 0) { evT = 0.1; sendDragon(); }
   if (fxQ.length) { const l = fxQ.splice(0); for (const r of NET.peers.values()) if (r.pos && r.pos.distanceTo(pl.pos) < 110) netPost(r, { k: 'fx', l }); } if ((netTick.h = (netTick.h || 0) - dt) < 0) { netTick.h = 0.25; partyHud(); }
@@ -216,7 +216,7 @@ tick = function (dt) { // çevrimiçiyken pencere açık ya da duraklatılmış 
 };
 function netEnter() { chatOpen(); NET.lv = P.lvl; wasDead = false; netUi(); log(SERVER + ' sunucusu, ' + NET.roomName + ', ' + (NET.peers.size + 1) + ' oyuncu. O: oyuncular, Enter: sohbet', 'good'); for (const r of NET.peers.values()) if (r.via !== 'bekliyor') peerOpen(r); }
 function netKey(e) {
-  const c = e.code; if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); chatBox(true); } else if (c === 'KeyO') openPanel('net'); else if (c === 'KeyL') openPanel('rank'); else if (c === 'KeyY') partyAccept();
+  const c = e.code; if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); chatBox(true); } else if (c === 'KeyO') openPanel('net'); else if (c === 'KeyL') openPanel('rank'); else if (c === 'KeyY') partyAccept(); else if (c === 'KeyT') trAccept();
   else if (c === 'KeyB' && NET.war && !WAR.on) { if (warReady()) warStart(P.nation); else log(P.lvl < 3 ? 'Savaş 3. seviyede açılır' : 'Şu an katılamazsın', 'bad'); } else return false; return true;
 }
 
@@ -231,7 +231,7 @@ function partyHud() {
   const l = NET.party.filter(u => u !== NET.uid).map(u => NET.peers.get(u)).filter(Boolean), box = $('party'), key = l.map(r => r.uid + r.l).join(); if (partyHud.k !== key) { partyHud.k = key; box.replaceChildren(...l.map(r => { const b = el('div', { className: 'bar' }, el('i')); return el('div', { className: 'pm' }, el('strong', { textContent: r.n + ' · ' + r.l }), b); })); } l.forEach((r, i) => { box.children[i].lastChild.firstChild.style.transform = `scaleX(${r.f & 4 ? 0 : r.hp / 100})`; });
 }
 PANELS.net = () => {
-  const via = r => r.via === 'p2p' ? 'doğrudan bağlı' : r.via === 'sunucu' ? 'sunucu üzerinden bağlı' : 'bağlanıyor', row = r => { const mu = NET.muted.has(r.uid); return el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: r.n + (inParty(r.uid) ? ' (parti)' : '') }), el('span', { textContent: r.l + '. seviye ' + CLASSES[r.c].name + ', ' + NATIONS[r.na].name + ', ' + via(r) })), btn(mu ? 'Sesini aç' : 'Sustur', () => { mu ? NET.muted.delete(r.uid) : NET.muted.add(r.uid); renderPanel(); }), inParty(r.uid) ? null : btn(r.asked && performance.now() - r.asked < 30000 ? 'Çağrıldı' : 'Partiye çağır', () => { r.asked = performance.now(); netPost(r, { k: 'pi' }); renderPanel(); }, { className: 'main', disabled: r.via === 'bekliyor' })); };
+  const via = r => r.via === 'p2p' ? 'doğrudan bağlı' : r.via === 'sunucu' ? 'sunucu üzerinden bağlı' : 'bağlanıyor', row = r => { const mu = NET.muted.has(r.uid); return el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: r.n + (inParty(r.uid) ? ' (parti)' : '') }), el('span', { textContent: r.l + '. seviye ' + CLASSES[r.c].name + ', ' + NATIONS[r.na].name + ', ' + via(r) })), btn(mu ? 'Sesini aç' : 'Sustur', () => { mu ? NET.muted.delete(r.uid) : NET.muted.add(r.uid); renderPanel(); }), r.trIn && performance.now() - r.trIn < 35000 ? btn('Takası kabul et', trAccept, { className: 'main' }) : btn('Takas', () => trAsk(r), { disabled: r.via === 'bekliyor' }), inParty(r.uid) ? null : btn(r.asked && performance.now() - r.asked < 30000 ? 'Çağrıldı' : 'Partiye çağır', () => { r.asked = performance.now(); netPost(r, { k: 'pi' }); renderPanel(); }, { className: 'main', disabled: r.via === 'bekliyor' })); };
   const inp = el('input', { maxLength: 160, placeholder: 'Herkese yaz, Enter gönderir', className: 'sayin' }); inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) { chatSend(inp.value); inp.value = ''; inp.blur(); } }); const lines = NET.chat.slice(-14).map(m => el('p', {}, el('strong', { className: 'gold', textContent: m.n + ': ' }), m.m)), inv = invite && invite.t > performance.now() && NET.peers.get(invite.uid);
   const swap = el('div', { className: 'row' }, ...Array.from({ length: CHANNELS }, (_, k) => { const i = k + 1, me = NET.on && i === NET.chan, n = me ? NET.peers.size + 1 : NET.count[i]; return btn('Kanal ' + i + (n === undefined ? '' : ' (' + n + ' / ' + ROOM_MAX + ')'), () => switchChan(i), { className: me ? 'main' : '', disabled: !me && chanFull(i) }); })); if (performance.now() - (PANELS.net.t || -1e9) > 8000) { PANELS.net.t = performance.now(); chanCount(); }
   return [SERVER + ' sunucusu, ' + (NET.roomName || 'oyuncular'), el('div', { className: 'cols' }, el('div', {}, swap, inv ? el('div', { className: 'row' }, el('span', { className: 'good', textContent: inv.n + ' seni partiye çağırıyor' }), btn('Kabul et', () => { partyAccept(); renderPanel(); }, { className: 'main' })) : null, NET.peers.size ? null : el('p', { textContent: 'Bu kanalda şimdilik yalnızsın. Arkadaşınla buluşmak için ikiniz de aynı kanalı seçin.' }), ...[...NET.peers.values()].map(row), el('p', { className: 'dim', textContent: 'Partidekiler yakındayken görev ve tecrübeyi paylaşır. Rahibin şifası partiye de işler.' }), NET.party.length ? el('div', { className: 'row' }, btn('Partiden ayrıl', () => { partyLeave(); renderPanel(); })) : null), el('div', {}, el('h4', { textContent: 'Sohbet' }), el('div', { className: 'chatlog' }, ...(lines.length ? lines : [el('p', { className: 'dim', textContent: 'Henüz mesaj yok.' })])), inp))];

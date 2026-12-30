@@ -16,6 +16,7 @@ function fbBackend(db) {
     on(p, cb) { const r = db.ref(p), f = s => cb(s.val()); r.on('value', f); return () => r.off('value', f); },
     // seen: silme reddedilirse Firebase mesajı geri getirir; aynı mesaj ikinci kez işlenmemeli
     added(p, cb, last) { let r = db.ref(p); if (last) r = r.orderByChild('t').limitToLast(last); const seen = new Set(), f = s => { if (seen.has(s.key)) return; seen.add(s.key); cb(s.val(), s.key); }; r.on('child_added', f); return () => r.off('child_added', f); },
+    find: async (p, by, v) => { const l = []; (await db.ref(p).orderByChild(by).equalTo(v).once('value')).forEach(s => { l.push({ ...s.val(), uid: s.key }); }); return l; },
     top: async (p, by, n) => { const l = []; (await db.ref(p).orderByChild(by).limitToLast(n).once('value')).forEach(s => { l.push({ ...s.val(), uid: s.key }); }); return l.reverse(); },
   };
 }

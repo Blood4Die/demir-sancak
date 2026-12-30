@@ -7,40 +7,47 @@ function noise(x, z) {
   return lerp(lerp(hash(xi, zi), hash(xi + 1, zi), u), lerp(hash(xi, zi + 1), hash(xi + 1, zi + 1), u), v);
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const zAt = id => ZONES.find(q => q.id === id), ZB = zAt('bataklik'), ZC = zAt('col'), ZI = zAt('buz'), ZY = zAt('yanar'), ZH = zAt('harabe'), ZV = zAt('vadi'), LAIRS = ZONES.filter(q => q.boss);
+const near01 = (q, x, z, a = 0.75, b = 1.25) => 1 - smooth(q.r * a, q.r * b, Math.hypot(x - q.x, z - q.z)); // bölgenin içinde 1, dışında 0
 function rawHeight(x, z) {
   let h = noise(x / 34 + 9, z / 34 + 4) * 9 + noise(x / 12, z / 12) * 1.6 - 4;
-  h *= smooth(33, 62, Math.max(Math.abs(x), Math.abs(z)));
-  const pit = Math.hypot(x, z + 162);
-  h = lerp(-3, h, smooth(17, 30, pit));
-  h += Math.pow(smooth(180, 235, Math.hypot(x, z)), 1.4) * 46 * (0.7 + noise(x / 15, z / 15) * 0.6);
+  h *= smooth(TOWN + 3, TOWN + 32, Math.max(Math.abs(x), Math.abs(z)));
+  let k = near01(ZB, x, z); if (k) h = lerp(h, noise(x / 11, z / 11) * 3.4 - 3, k); // bataklık: çukurlar suyun altında kalır
+  k = near01(ZC, x, z); if (k) h = lerp(h, 1 + Math.sin(x * 0.11 + Math.sin(z * 0.05) * 2) * 1.5 + noise(x / 20, z / 20) * 3, k); // kumullar
+  k = near01(ZI, x, z); if (k) h = lerp(h, 7 + noise(x / 26, z / 26) * 5, k); // yüksek yayla
+  k = near01(ZY, x, z); if (k) h = lerp(h, noise(x / 13 + 30, z / 13) * 4.4 - 3.4, k);
+  k = near01(ZH, x, z, 0.8, 1.4); if (k) h = lerp(h, 3 + noise(x / 18, z / 18), k);
+  k = near01(ZV, x, z, 0.3, 1.2); if (k) h = lerp(h, h * 0.4 - 2, k);
+  for (const q of LAIRS) h = lerp(q.id === 'magara' ? -3 : q.id === 'saray' ? 5 : q.id === 'taht' ? 9 : -0.6, h, smooth(17, 30, Math.hypot(x - q.x, z - q.z)));
+  h += Math.pow(smooth(352, 412, Math.hypot(x, z)), 1.4) * 46 * (0.7 + noise(x / 15, z / 15) * 0.6);
   return h;
 }
+// Yollar: kapılardan bölgelere giden kırık çizgiler
+const ROADS = [[[0, 40], [0, 160], [0, 250]], [[0, -40], [0, -128], [-34, -162], [0, -205], [0, -300]], [[40, 0], [112, 5], [150, 60], [232, 146]], [[150, 40], [190, -60], [236, -144]], [[-40, 0], [-112, 5], [-150, 60], [-232, 146]], [[-150, 40], [-190, -60], [-236, -144]]].flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b]));
 const onRoad = (x, z) => {
-  const wob = Math.sin((x + z) * 0.06) * 2.5;
-  const r = Math.max(Math.abs(x), Math.abs(z));
-  if (r < 30) return Math.min(Math.abs(x), Math.abs(z)) < 3 || Math.hypot(x, z) < 11;
-  return Math.min(Math.abs(x + wob * smooth(30, 45, r)), Math.abs(z + wob * smooth(30, 45, r))) < 2.6 && r < 160;
+  const r = Math.max(Math.abs(x), Math.abs(z)); if (r < TOWN) return Math.min(Math.abs(x), Math.abs(z)) < 3 || Math.hypot(x, z) < 11;
+  const w = Math.sin((x + z) * 0.06) * 2.5 * smooth(TOWN, TOWN + 15, r), X = x + w, Z = z + w; for (const [a, b, c, d] of ROADS) { if (X < Math.min(a, c) - 3 || X > Math.max(a, c) + 3 || Z < Math.min(b, d) - 3 || Z > Math.max(b, d) + 3) continue; const u = c - a, v = d - b, t = clamp(((X - a) * u + (Z - b) * v) / (u * u + v * v), 0, 1); if (Math.hypot(X - a - u * t, Z - b - v * t) < 2.7) return true; } return false;
 };
 const RGB = {}, rgb = h => RGB[h] || (RGB[h] = new THREE.Color(h));
-const zoneTint = { orman: 0x3f5a2c, mezar: 0x676153, sinir: 0x9a5c38 }, tintZones = ZONES.filter(q => zoneTint[q.id]);
+const zoneTint = { orman: 0x3f5a2c, mezar: 0x676153, sinir: 0x9a5c38, vadi: 0x8f7a48, bataklik: 0x37432a, col: 0xb4824a, buz: 0x9fb0c4, yanar: 0x33261f, harabe: 0x6d6672 }, tintZones = ZONES.filter(q => zoneTint[q.id]);
 function groundColor(x, z) {
   const c = new THREE.Color(0x72883a), n = noise(x / 9 + 50, z / 9);
   const mix = (hex, t) => { if (t > 0) c.lerp(rgb(hex), Math.min(t, 1)); };
   mix(0xa89c46, n * 0.75);
   for (const o of tintZones) mix(zoneTint[o.id], 1 - smooth(o.r * 0.7, o.r * 1.5, Math.hypot(x - o.x, z - o.z)));
-  mix(0x4d403a, 1 - smooth(16, 30, Math.hypot(x, z + 162)));
-  if (Math.max(Math.abs(x), Math.abs(z)) < 31) mix(0x97895a, 0.6);
+  for (const q of LAIRS) mix({ magara: 0x4d403a, yuva: 0x2a2632, taht: 0x7fa4c4, saray: 0x3a2a3c }[q.id], 1 - smooth(16, 30, Math.hypot(x - q.x, z - q.z)));
+  if (Math.max(Math.abs(x), Math.abs(z)) < TOWN + 1) mix(0x97895a, 0.6);
   if (onRoad(x, z)) mix(0xb08a5e, 0.9);
-  mix(0x7a5a58, smooth(185, 215, Math.hypot(x, z)));
+  mix(0x7a5a58, smooth(355, 392, Math.hypot(x, z)));
   return c;
 }
-const SIZE = 520, SEG = 173, CELL = SIZE / SEG, heights = new Float32Array((SEG + 1) * (SEG + 1)), CT = 512;
+const SIZE = 880, SEG = 293, CELL = SIZE / SEG, heights = new Float32Array((SEG + 1) * (SEG + 1)), CT = 880;
 const colorTex = (() => { // zemin rengi + (alfa) çim yoğunluğu
   const d = new Uint8Array(CT * CT * 4);
   for (let j = 0; j < CT; j++) for (let i = 0; i < CT; i++) {
     const x = ((i + 0.5) / CT - 0.5) * SIZE, z = (0.5 - (j + 0.5) / CT) * SIZE, c = groundColor(x, z), r = Math.max(Math.abs(x), Math.abs(z)), R = Math.hypot(x, z);
-    let g = onRoad(x, z) ? 0 : r < 31 ? 0.12 : 0.95; if (R > 196) g = 0; if (Math.hypot(x, z + 162) < 27) g = 0;
-    if (Math.hypot(x - 108, z - 5) < 46) g *= 0.4; if (Math.hypot(x, z + 98) < 44) g *= 0.35; if (Math.hypot(x + 108, z - 5) < 46) g *= 0.75;
+    let g = onRoad(x, z) ? 0 : r < TOWN + 1 ? 0.12 : 0.95; if (R > 368) g = 0; for (const q of LAIRS) if (Math.hypot(x - q.x, z - q.z) < 27) g = 0;
+    for (const q of tintZones) if (g && Math.hypot(x - q.x, z - q.z) < q.r * 1.1) g *= { mezar: 0.4, sinir: 0.35, orman: 0.75, vadi: 0.6, bataklik: 0.7, col: 0.06, buz: 0.05, yanar: 0, harabe: 0.4 }[q.id];
     d.set([c.r * 255, c.g * 255, c.b * 255, g * 255], (j * CT + i) * 4);
   }
   const t = new THREE.DataTexture(d, CT, CT, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -49,8 +56,8 @@ const colorTex = (() => { // zemin rengi + (alfa) çim yoğunluğu
   const g = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, heights[i] = rawHeight(p.getX(i), p.getZ(i)));
   g.computeVertexNormals(); g.computeBoundingSphere();
-  // 7x7 parça: ekranda görünmeyen arazi çizilmez
-  const m = newMat(0xffffff, { map: colorTex, flatShading: false }, 'ground'), N = 7, parts = Array.from({ length: N * N }, () => []), ix = g.index.array;
+  // 11x11 parça: ekranda görünmeyen arazi çizilmez
+  const m = newMat(0xffffff, { map: colorTex, flatShading: false }, 'ground'), N = 11, parts = Array.from({ length: N * N }, () => []), ix = g.index.array;
   for (let q = 0; q < ix.length; q += 6) { const c = q / 6, k = Math.floor(Math.floor(c / SEG) / SEG * N) * N + Math.floor((c % SEG) / SEG * N); for (let e = 0; e < 6; e++) parts[k].push(ix[q + e]); }
   for (const l of parts) { const e = new THREE.BufferGeometry(), b = new THREE.Box3(), v = new V3(); for (const a in g.attributes) e.setAttribute(a, g.attributes[a]); e.setIndex(l); for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); e.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const t = new THREE.Mesh(e, m); t.receiveShadow = true; scene.add(t); }
 }
@@ -92,16 +99,18 @@ transformed=vec3(w.x,gy(w)-.02,w.y)+q; vG=gc.rgb*mix(vec3(.5),mix(vec3(1.35,1.4,
 })();
 
 // ---- çarpışma ----
-const circles = [], boxes = [];
+const circles = [], boxes = [], GRID = 12, cgrid = new Map(), NONE = [];
+const cellAt = (x, z) => cgrid.get(Math.floor(x / GRID) * 4096 + Math.floor(z / GRID)) || NONE; // yakındaki yuvarlak engeller
 // y verilirse üstünden uçulan engeller sayılmaz
 function collide(p, r, y = -1e9) {
-  for (const c of circles) {
+  for (const c of cellAt(p.x, p.z)) {
     if (y > c.top) continue;
     const dx = p.x - c.x, dz = p.z - c.z, R = r + c.r;
     if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
     const d = Math.hypot(dx, dz);
     if (d < R) { const k = R / (d || 0.001); p.x = c.x + (d ? dx * k : R); p.z = c.z + dz * k; }
   }
+  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > 50 && !(p.x > 120 && p.x < 140 && Math.abs(p.z) < 30)) return; // duvarlar yalnızca kasabada ve türbede
   for (const b of boxes) {
     if (y > b.top - 0.3) continue;
     const l = p.x - (b.x0 - r), q = b.x1 + r - p.x, t = p.z - (b.z0 - r), w = b.z1 + r - p.z;
@@ -111,16 +120,15 @@ function collide(p, r, y = -1e9) {
   }
 }
 function blocked(p) {
-  for (const c of circles) if (p.y < c.top && Math.hypot(p.x - c.x, p.z - c.z) < c.r) return true;
+  for (const c of cellAt(p.x, p.z)) if (p.y < c.top && Math.hypot(p.x - c.x, p.z - c.z) < c.r) return true;
   for (const b of boxes) if (p.y < b.top && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1) return true;
   return p.y < groundY(p.x, p.z);
 }
 // Oyuncunun basabildiği zemin: arazi ya da altındaki duvarın, çatının üstü
 function floorY(p) { let y = groundY(p.x, p.z); for (const b of boxes) if (b.top > y && p.y >= b.top - 0.35 && p.x > b.x0 - 0.25 && p.x < b.x1 + 0.25 && p.z > b.z0 - 0.25 && p.z < b.z1 + 0.25) y = b.top; return y; }
-const solidCircle = (x, z, r, h = 6) => circles.push({ x, z, r, top: groundY(x, z) + h });
+const solidCircle = (x, z, r, h = 6) => { const c = { x, z, r, top: groundY(x, z) + h }, m = r + 1.6; circles.push(c); for (let i = Math.floor((x - m) / GRID); i <= Math.floor((x + m) / GRID); i++) for (let j = Math.floor((z - m) / GRID); j <= Math.floor((z + m) / GRID); j++) { const k = i * 4096 + j; if (!cgrid.has(k)) cgrid.set(k, []); cgrid.get(k).push(c); } };
 const solidBox = (x, z, w, d, h) => boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top: groundY(x, z) + h });
 
-const TOWN = 30;
 const inTown = p => Math.abs(p.x) < TOWN && Math.abs(p.z) < TOWN;
 
 // ---- sancaklar ve ateşler ----
@@ -170,12 +178,12 @@ const WINDOW = new THREE.MeshBasicMaterial({ color: 0xffc766 });
     solidCircle(x, z, r * 1.1, h);
   };
   for (const s of [-1, 1]) for (const q of [-1, 1]) {
-    wall(s * 17.5, q * TOWN, 25, 1.5); wall(q * TOWN, s * 17.5, 1.5, 25);
+    wall(s * (TOWN + 5) / 2, q * TOWN, TOWN - 5, 1.5); wall(q * TOWN, s * (TOWN + 5) / 2, 1.5, TOWN - 5); tower(s * 25, q * TOWN, 8, 1.7); tower(q * TOWN, s * 25, 8, 1.7);
     tower(s * 5.6, q * TOWN, 7.5, 1.5); tower(q * TOWN, s * 5.6, 7.5, 1.5); tower(s * TOWN, q * TOWN, 9, 2.4);
     lantern(s * 3.8, 2.7, q * (TOWN - 0.2)); lantern(q * (TOWN - 0.2), 2.7, s * 3.8);
   }
   for (const q of [-1, 1]) {
-    add(t, box(9, 0.5, 1.5), WOOD, 0, 5.6, q * TOWN); add(t, box(9, 0.9, 1.1), STONE, 0, 6.3, q * TOWN); add(t, box(1.5, 0.5, 9), WOOD, q * TOWN, 5.6, 0); add(t, box(1.1, 0.9, 9), STONE, q * TOWN, 6.3, 0);
+    fire(q * 24, 5.5, 0.9); solidCircle(q * 24, 5.5, 0.7, 1); fire(5.5, q * 38, 0.9); solidCircle(5.5, q * 38, 0.7, 1); add(t, box(9, 0.5, 1.5), WOOD, 0, 5.6, q * TOWN); add(t, box(9, 0.9, 1.1), STONE, 0, 6.3, q * TOWN); add(t, box(1.5, 0.5, 9), WOOD, q * TOWN, 5.6, 0); add(t, box(1.1, 0.9, 9), STONE, q * TOWN, 6.3, 0);
     for (let i = -3; i <= 3; i++) { add(t, cyl(0.06, 0.02, 1.1, 5), IRON, i * 1.1, 4.95, q * TOWN); add(t, cyl(0.06, 0.02, 1.1, 5), IRON, q * TOWN, 4.95, i * 1.1); }
     const a = add(t, box(1.7, 2.3, 0.05), awnMat, 0, 4.9, q * (TOWN - 1)); a.rotation.x = q * 0.06;
   }
@@ -196,6 +204,25 @@ const WINDOW = new THREE.MeshBasicMaterial({ color: 0xffc766 });
     add(t, box(0.9, 3.4, 0.9), STONE, x - side * w * 0.28, h + 2, z + d * 0.2); add(t, box(1.1, 0.25, 1.1), DARK, x - side * w * 0.28, h + 3.7, z + d * 0.2); smokes.push([x - side * w * 0.28, h + 3.9, z + d * 0.2]);
   };
   house(-20, -20, 8, 7, 4, 0x8a4a34); house(-21, 20, 7, 9, 4.4, 0x7a4032); house(21, 21, 8, 7, 4, 0x8a4a34); house(22, 9.5, 6, 5, 3.4, 0x94543a);
+  for (const [x, z, w, d, h, c] of [[-35, -35, 9, 8, 4.4, 0x7a4032], [-36, -19, 7, 9, 4, 0x8a4a34], [-36, 15, 7, 8, 4.2, 0x94543a], [-35, 33, 9, 8, 4.6, 0x8a4a34], [-20, 35, 8, 7, 4, 0x7a4032], [20, 35, 8, 7, 4.2, 0x94543a], [35, 34, 9, 8, 4.4, 0x8a4a34], [36, 17, 7, 8, 4, 0x7a4032], [36, -34, 8, 8, 4.4, 0x94543a], [-20, -36, 8, 7, 4.2, 0x94543a], [12, -36, 8, 6, 3.8, 0x8a4a34]]) house(x, z, w, d, h, c);
+  // satıcı tezgâhları. a: önünün baktığı yön. mal(g): tezgâhın üstü
+  const stall = (x, z, a, c2, goods, w = 4) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a; add(g, box(w, 0.95, 1.1), WOOD, 0, 0.48, 0); add(g, box(w + 0.3, 0.12, 1.4), 0x4a3324, 0, 1, 0); const n = Math.round(w / 0.7), m = newMat(c2, {}, 'cloth');
+    for (let i = 0; i < n; i++) { const X = (i - (n - 1) / 2) * (w + 0.5) / n, k = i % 2 ? m : 0xefe0c4, q = add(g, box((w + 0.5) / n, 0.07, 3.1), k, X, 3.1, -0.4); q.rotation.x = 0.17; const e = add(g, cyl((w + 0.5) / n / 2, (w + 0.5) / n / 2, 0.05, 10), k, X, 2.74, 1.1); e.rotation.x = 1.57; }
+    for (const X of [-1, 1]) for (const Z of [0.95, -1.7]) add(g, cyl(0.08, 0.1, 3.1, 7), WOOD, X * w / 2, 1.5, Z); goods(g); t.add(g); const s = Math.abs(Math.sin(a)) > 0.7; solidBox(x, z, s ? 1.1 : w, s ? w : 1.1, 1.1);
+  };
+  const ST = 0xaab2ba, GO = 0xd8a440;
+  stall(-9, 21, Math.PI / 2, 0xa83a2a, g => { for (let i = 0; i < 5; i++) { const q = add(g, box(0.09, 1.1, 0.03), ST, -1.5 + i * 0.42, 1.13, 0.1); q.rotation.set(1.5, 0, 0.25); add(g, box(0.26, 0.06, 0.06), GO, -1.5 + i * 0.42, 1.12, 0.62); } add(g, box(3.4, 0.1, 0.1), WOOD, 0, 2.2, -1.6); for (let i = 0; i < 6; i++) { add(g, box(0.08, 1.2, 0.03), ST, -1.4 + i * 0.55, 1.6, -1.55); add(g, box(0.3, 0.06, 0.06), i % 2 ? GO : IRON, -1.4 + i * 0.55, 2.1, -1.55); } const b = add(g, new THREE.TorusGeometry(0.55, 0.04, 6, 16, 3.4), WOOD, 1.2, 1.2, 0.1); b.rotation.set(1.4, 0, 0.2); });
+  stall(9, 21, -Math.PI / 2, 0x2f6a8a, g => { for (const [X, c] of [[-1.3, ST], [0, 0x9a6c3e], [1.3, 0xc4b792]]) { add(g, cyl(0.3, 0.22, 0.6, 12), c, X, 1.36, 0); for (const s of [-1, 1]) add(g, ball(0.14, 9, 7), c, X + s * 0.3, 1.6, 0); add(g, cyl(0.05, 0.05, 0.3, 7), WOOD, X, 1.75, 0); add(g, new THREE.SphereGeometry(0.19, 12, 7, 0, 6.3, 0, 1.6), c, X, 1.85, 0); } for (let i = 0; i < 4; i++) { const q = add(g, cyl(0.42, 0.42, 0.07, 16), i % 2 ? awnMat : IRON, -1.4 + i * 0.95, 1.7, -1.6); q.rotation.x = 1.57; add(g, ball(0.12, 8, 6), GO, -1.4 + i * 0.95, 1.7, -1.55); } });
+  stall(9, 31, -Math.PI / 2, 0x7a4a9a, g => { [0xff5a5a, 0x5ac8ff, 0x8af05a, 0xffc85a, 0xd07aff].forEach((c, i) => { const X = -1.4 + i * 0.7; add(g, box(0.5, 0.12, 0.5), 0x3a2030, X, 1.12, 0); add(g, new THREE.OctahedronGeometry(0.13), newMat(c, { emissive: c, emissiveIntensity: 0.5 }, 'skin'), X, 1.36, 0); const r = add(g, new THREE.TorusGeometry(0.11, 0.025, 6, 14), GO, X, 1.24, 0.42); r.rotation.x = 1.2; }); });
+  { // terbiyecinin ağılı
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; if (i === 0 || i === 1) continue; const x = -13 + Math.cos(a) * 4, z = 31 + Math.sin(a) * 3.4; add(t, cyl(0.09, 0.11, 1.3, 7), WOOD, x, 0.65, z); const b = i / 9 * 6.28 + 0.35, q = add(t, box(0.1, 0.13, 2.9), WOOD, -13 + Math.cos(b) * 3.85, 0.95, 31 + Math.sin(b) * 3.25); q.rotation.y = -b; const e = add(t, box(0.1, 0.13, 2.9), WOOD, -13 + Math.cos(b) * 3.85, 0.5, 31 + Math.sin(b) * 3.25); e.rotation.y = -b; }
+    add(t, box(1.7, 1.2, 1.5), 0x7a5436, -15, 0.6, 31.5); add(t, gable(2.1, 0.9, 2), 0x8a4a34, -15, 1.2, 31.5); add(t, box(0.05, 0.8, 0.7), 0x2a2228, -14.12, 0.45, 31.5); solidBox(-15, 31.5, 1.7, 1.5, 2); add(t, cyl(0.35, 0.28, 0.18, 12), 0x8a5430, -12, 0.09, 32.6);
+  }
+  // pazar meydanı
+  stall(30, -6.6, 0, 0xc8842a, g => { [0xc8443a, 0x4a9a8a, 0xe0a030, 0x6a7ac8].forEach((c, i) => { const q = add(g, cyl(0.17, 0.17, 0.9, 10), newMat(c, {}, 'cloth'), -1.8 + i * 0.5, 1.22, 0); q.rotation.z = 1.57; q.rotation.y = 1.57; }); add(g, box(0.9, 0.5, 0.6), 0x7a5436, 1.4, 1.3, 0); add(g, box(0.94, 0.08, 0.64), GO, 1.4, 1.5, 0); }, 5);
+  stall(37.5, -6.6, 0, 0x3a8a5a, g => { for (let i = 0; i < 7; i++) add(g, ball(0.16, 9, 7), newMat([0xd84a2a, 0xe8b03a, 0x7aa83a][i % 3], {}, 'skin'), -1.2 + i * 0.4, 1.2, (i % 2) * 0.3 - 0.1); }, 4);
+  for (const s of [-1, 1]) flag(t, 30 + s * 4.4, 0, -3.6, nationMat, 0.8);
   // iç kale
   add(t, box(11, 9, 9), STONE, 19.5, 4.5, -20); add(t, box(11.4, 1, 9.4), DARK, 19.5, 0.5, -20); solidBox(19.5, -20, 11, 9, 9); add(t, box(12, 0.8, 10), DARK, 19.5, 9.1, -20);
   for (let i = 0; i < 6; i++) for (const q of [-1, 1]) add(t, box(1, 1, 0.8), STONE, 14.5 + i * 2, 9.9, -20 + q * 4.6);
@@ -251,17 +278,17 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
 {
   const pines = [], oaks = [], dead = [], rocks = [], flowers = [], bushes = [];
   let s = 1; const R = () => hash(s++, 7.3);
-  const free = (x, z, m) => Math.max(Math.abs(x), Math.abs(z)) > 36 && !onRoad(x, z) && Math.hypot(x, z + 162) > 24 && Math.hypot(x, z) < 205 && circles.every(c => Math.hypot(c.x - x, c.z - z) > m);
+  const free = (x, z, m) => Math.max(Math.abs(x), Math.abs(z)) > TOWN + 6 && !onRoad(x, z) && LAIRS.every(q => Math.hypot(x - q.x, z - q.z) > 24) && Math.hypot(x, z) < 385 && cellAt(x, z).every(c => Math.hypot(c.x - x, c.z - z) > m);
   const zoneAt = (x, z) => ZONES.find(q => Math.hypot(x - q.x, z - q.z) < q.r * 1.15);
-  for (let i = 0; i < 950 && pines.length + oaks.length < 340; i++) {
-    const wood = i < 230, x = wood ? -108 + (R() - 0.5) * 110 : (R() - 0.5) * 400, z = wood ? 5 + (R() - 0.5) * 110 : (R() - 0.5) * 400;
+  for (let i = 0; i < 2600 && pines.length + oaks.length + dead.length < 760; i++) {
+    const wood = i < 230, snow = i >= 230 && i < 330, bog = i >= 330 && i < 420, x = wood ? -112 + (R() - 0.5) * 110 : snow ? ZI.x + (R() - 0.5) * 130 : bog ? ZB.x + (R() - 0.5) * 125 : (R() - 0.5) * 740, z = wood ? 5 + (R() - 0.5) * 110 : snow ? ZI.z + (R() - 0.5) * 130 : bog ? ZB.z + (R() - 0.5) * 125 : (R() - 0.5) * 740;
     const q = zoneAt(x, z)?.id;
-    if (!free(x, z, 3.4) || (!wood && q && q !== 'orman' && R() < 0.85)) continue;
-    const e = { x, y: groundY(x, z) - 0.1, z, s: 0.8 + R() * 0.75, ry: R() * 6 };
-    (q === 'mezar' || q === 'sinir' ? dead : !wood && R() < 0.45 ? oaks : pines).push(e); solidCircle(x, z, 0.42 * e.s, 5);
+    if (!free(x, z, 3.4) || q === 'col' || (!wood && !snow && !bog && q && q !== 'orman' && R() < 0.85)) continue;
+    const e = { x, y: groundY(x, z) - 0.1, z, s: 0.8 + R() * 0.75, ry: R() * 6, ice: q === 'buz' };
+    (['mezar', 'sinir', 'yanar', 'harabe', 'bataklik'].includes(q) ? dead : q !== 'buz' && !wood && R() < 0.45 ? oaks : pines).push(e); solidCircle(x, z, 0.42 * e.s, 5);
   }
   const bark = newMat(0xffffff, VC, 'wood'), leaf = newMat(0xffffff, VC, 'leaf', 'WIND');
-  const col = (a, seed) => (e, i) => ({ ...e, c: a[Math.floor(hash(i, seed) * a.length)] });
+  const col = (a, seed) => (e, i) => ({ ...e, c: e.ice ? (i % 3 ? 0xc4d6e2 : 0x9ab8c8) : a[Math.floor(hash(i, seed) * a.length)] });
   const roots = (r, n = 4) => Array.from({ length: n }, (_, i) => ({ g: cone(r * 0.55, r * 3.4, 5), p: [Math.cos(i * 6.28 / n) * r * 0.9, 0.12, Math.sin(i * 6.28 / n) * r * 0.9], r: [Math.sin(i * 6.28 / n) * 0.75, 0, -Math.cos(i * 6.28 / n) * -0.75] }));
   instanced(bake([{ g: cyl(0.1, 0.34, 6, 8), p: [0, 3, 0] }, ...roots(0.34)]), bark, pines.map(e => ({ ...e, c: 0x6a4732 })), true, 190, bake([{ g: cyl(0.12, 0.36, 3, 5, true), p: [0, 1.5, 0] }]));
   instanced(bake([0, 1, 2, 3, 4, 5].map(k => { const r = 2.15 - k * 0.33, y = 1.75 + k * 0.95, h = 1.75 - k * 0.08; return { g: jag(r, h, 7, k), p: [0, y + h / 2 - 0.4, 0], r: [0, k * 0.7, 0], f: (x, yy, z) => (0.5 + 0.62 * Math.min(1, Math.hypot(x, z) / r)) * (0.78 + k * 0.07) }; })), leaf, pines.map(col([0x3f6a3a, 0x4c7a3a, 0x37603c, 0x5f8038, 0x4c7a3a, 0xb0702c], 3)), true, 190,
@@ -271,17 +298,17 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
   const db = [{ g: cyl(0.12, 0.36, 4.2, 7), p: [0, 2, 0] }, ...roots(0.34)]; [[0.7, 2.6, 0.9, 1.9], [-0.7, 3, -1, 1.7], [0.2, 3.6, 0.55, 1.5], [-0.3, 2.3, -0.7, 1.2], [0.4, 3.9, -0.4, 1.1]].forEach(([x, y, a, l], i) => { db.push({ g: cyl(0.025, 0.1, l, 5), p: [Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, (i % 2 ? 1 : -1) * 0.12], r: [(i % 2 ? 1 : -1) * 0.3, 0, -a] }, { g: cyl(0.01, 0.04, l * 0.6, 4), p: [Math.sin(a) * l * 0.95, y + Math.cos(a) * l * 0.8 + 0.25, (i % 2 ? 1 : -1) * 0.25], r: [0, 0, -a * 0.35] }); });
   instanced(bake(db), bark, dead.map(e => ({ ...e, c: 0x5d4f48 })));
 
-  for (let i = 0; i < 300; i++) {
-    const x = (R() - 0.5) * 390, z = (R() - 0.5) * 390, e = { x, z, s: 0.35 + R() * R() * 2, ry: R() * 6, rx: R() };
+  for (let i = 0; i < 820; i++) {
+    const x = (R() - 0.5) * 740, z = (R() - 0.5) * 740, e = { x, z, s: 0.35 + R() * R() * 2, ry: R() * 6, rx: R() };
     if (!free(x, z, e.s + 1.5)) continue;
-    e.y = groundY(x, z) + e.s * 0.15; e.c = pick([0x9c9088, 0x8a7f77, 0xab9c8c]); rocks.push(e); if (e.s > 0.7) solidCircle(x, z, e.s * 0.85, e.s);
+    e.y = groundY(x, z) + e.s * 0.15; { const q = zoneAt(x, z)?.id; e.c = q === 'col' ? 0xc8945a : q === 'yanar' ? 0x4a3a36 : q === 'buz' ? 0xb8ccd8 : q === 'bataklik' ? 0x5a6048 : pick([0x9c9088, 0x8a7f77, 0xab9c8c]); } rocks.push(e); if (e.s > 0.7) solidCircle(x, z, e.s * 0.85, e.s);
   }
   instanced(bake([{ g: lump(1, 3), s: [1.1, 0.85, 1] }, { g: lump(0.45, 8), p: [0.95, -0.3, 0.4] }]), newMat(0xffffff, VC, 'rock'), rocks, true, 95, bake([{ g: lump(1, 3, 0), s: [1.15, 0.9, 1.05] }]));
-  for (let i = 0; i < 420; i++) { const x = (R() - 0.5) * 380, z = (R() - 0.5) * 380, q = zoneAt(x, z)?.id; if (!free(x, z, 1.6) || q === 'mezar' || q === 'sinir') continue; bushes.push({ x, y: groundY(x, z) + 0.15, z, s: 0.55 + R() * 0.7, ry: R() * 6 }); }
+  for (let i = 0; i < 1000; i++) { const x = (R() - 0.5) * 720, z = (R() - 0.5) * 720, q = zoneAt(x, z)?.id; if (!free(x, z, 1.6) || ['mezar', 'sinir', 'col', 'buz', 'yanar', 'harabe'].includes(q)) continue; bushes.push({ x, y: groundY(x, z) + 0.15, z, s: 0.55 + R() * 0.7, ry: R() * 6 }); }
   instanced(bake([[0, 0.3, 0, 0.7], [0.55, 0.15, 0.2, 0.5], [-0.45, 0.2, 0.35, 0.55], [0.1, 0.15, -0.5, 0.5]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))), newMat(0xffffff, VC, 'leaf'), bushes.map(col([0x5a7a34, 0x6f8a38, 0x8a8a38, 0x4c6c34], 9)), true, 65, bake([[0, 0.3, 0, 0.8], [0.45, 0.15, 0.2, 0.55]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11, 0), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))));
-  for (let i = 0; i < 2600; i++) {
-    const a = R() * 6.28, r = 33 + R() * 125, x = Math.cos(a) * r, z = Math.sin(a) * r, q = zoneAt(x, z)?.id;
-    if (Math.max(Math.abs(x), Math.abs(z)) < 33 || onRoad(x, z) || q === 'mezar' || q === 'magara' || q === 'sinir' || (q !== 'cayir' && noise(x / 10, z / 10) < 0.6)) continue;
+  for (let i = 0; i < 3600; i++) {
+    const a = R() * 6.28, r = TOWN + 3 + R() * 150, x = Math.cos(a) * r, z = Math.sin(a) * r, q = zoneAt(x, z)?.id;
+    if (Math.max(Math.abs(x), Math.abs(z)) < TOWN + 3 || onRoad(x, z) || q === 'mezar' || q === 'magara' || q === 'sinir' || (q !== 'cayir' && noise(x / 10, z / 10) < 0.6)) continue;
     flowers.push({ x, y: groundY(x, z), z, s: 0.8 + R() * 0.7, ry: R() * 6, c: [0xffd23f, 0xff7f66, 0xfff2e0, 0xb58cff, 0xff5f7a][Math.floor(noise(x / 14 + 3, z / 14) * 5.99) % 5] });
   }
   const petals = []; for (let i = 0; i < 5; i++) petals.push({ g: ball(0.05, 5, 3), p: [Math.cos(i * 1.257) * 0.055, 0.47, Math.sin(i * 1.257) * 0.055], s: [1, 0.35, 1] });
@@ -328,6 +355,23 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
     for (let k = 0; k < 3; k++) { const r = add(g, box(0.05, 0.5, 0.1), RUNE, -0.98 + k * 0.045, -0.3 + k * 0.75, 0); r.rotation.x = k - 1; add(g, box(0.05, 0.1, 0.34), RUNE, -0.98 + k * 0.045, -0.2 + k * 0.75, 0); }
     deco.add(g); solidCircle(x, z, 1.1, h);
   }
+  // ---- yeni bölgeler ----
+  const spot = (q, n, m, f, k = 0.95) => { for (let i = 0, c = 0; i < n * 6 && c < n; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * q.r * k, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (free(x, z, m)) { f(x, groundY(x, z), z, c); c++; } } };
+  const pool = (q, y, m) => { const e = new THREE.Mesh(new THREE.CircleGeometry(q.r * 1.15, 40).rotateX(-Math.PI / 2), m); e.position.set(q.x, y, q.z); e.receiveShadow = true; scene.add(e); };
+  pool(ZB, -1.55, newMat(0x2c3a26, { transparent: true, opacity: 0.86, shininess: 120, specular: 0x8aa07a, flatShading: false }, 'skin')); pool(ZY, -1.75, newMat(0x3a1206, { emissive: 0xd8300a, emissiveIntensity: 0.75, flatShading: false }, 'rock'));
+  { const cap = [], stem = []; spot(ZB, 70, 1, (x, y, z) => { if (y < -1.5) return; const s = 0.5 + R() * 1.1; stem.push({ x, y, z, s, ry: R() * 6, c: 0xc8bfa4 }); cap.push({ x, y, z, s, ry: R() * 6, c: R() < 0.5 ? 0x8a3a5a : 0x5a8a4a }); }); instanced(bake([{ g: cyl(0.07, 0.11, 0.6, 7), p: [0, 0.3, 0] }]), newMat(0xffffff, VC, 'skin'), stem, false, 60); instanced(bake([{ g: new THREE.SphereGeometry(0.36, 10, 6, 0, 6.3, 0, 1.6), p: [0, 0.52, 0], s: [1, 0.75, 1] }]), newMat(0xffffff, { ...VC, emissive: 0x2a3a1a }, 'skin'), cap, true, 60); }
+  { const cac = []; spot(ZC, 46, 2.4, (x, y, z) => { const s = 0.7 + R() * 0.7; cac.push({ x, y, z, s, ry: R() * 6, c: 0x6a8a48 }); solidCircle(x, z, 0.35 * s, 3); }, 1.15); instanced(bake([{ g: cyl(0.26, 0.32, 3, 9), p: [0, 1.5, 0] }, { g: ball(0.27, 9, 6), p: [0, 3, 0] }, { g: cyl(0.16, 0.17, 0.8, 8), p: [0.5, 1.5, 0], r: [0, 0, 1.57] }, { g: cyl(0.15, 0.17, 1, 8), p: [0.85, 1.95, 0] }, { g: ball(0.16, 8, 6), p: [0.85, 2.45, 0] }, { g: cyl(0.15, 0.16, 0.7, 8), p: [-0.45, 1.9, 0], r: [0, 0, 1.57] }, { g: cyl(0.14, 0.16, 0.7, 8), p: [-0.75, 2.2, 0] }, { g: ball(0.15, 8, 6), p: [-0.75, 2.55, 0] }]), newMat(0xffffff, VC, 'leaf'), cac, true, 150); }
+  spot(ZC, 5, 4, (x, y, z) => { const a = R() * 6; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const q = add(deco, new THREE.TorusGeometry(1.1 - i * 0.1, 0.07, 5, 9, 1.7), 0xd9d2bd, x + Math.sin(a) * i * 0.7, y - 0.1, z + Math.cos(a) * i * 0.7); q.rotation.set(0, a, s > 0 ? 0.1 : 1.35); } solidCircle(x, z, 0.6, 1.5); });
+  const ICE = new THREE.MeshPhongMaterial({ color: 0x9ad4f0, emissive: 0x1c4a70, specular: 0xffffff, shininess: 100, transparent: true, opacity: 0.88, flatShading: true }), spike = (x, y, z, h, m, tilt = 0.35) => { const q = add(deco, cone(h * 0.17, h, 5), m, x, y + h * 0.4, z); q.rotation.set((R() - 0.5) * tilt * 2, R() * 6, (R() - 0.5) * tilt * 2); };
+  spot(ZI, 26, 3, (x, y, z) => { for (let i = 0; i < 4; i++) spike(x + (R() - 0.5) * 1.6, y, z + (R() - 0.5) * 1.6, 1.4 + R() * 2.8, ICE); solidCircle(x, z, 0.8, 3); });
+  const COAL = newMat(0x2e2422, {}, 'rock'); spot(ZY, 24, 3, (x, y, z) => { for (let i = 0; i < 3; i++) spike(x + (R() - 0.5) * 1.4, y - 0.2, z + (R() - 0.5) * 1.4, 2 + R() * 3.6, COAL, 0.25); solidCircle(x, z, 0.8, 4); }); for (const [a, r] of [[0.6, 20], [2.4, 26], [4.4, 22]]) fire(ZY.x + Math.cos(a) * r, ZY.z + Math.sin(a) * r, 1.5, 0, false);
+  { // kayıp tapınak: sütunlar, yıkık duvarlar, mor ateşler
+    const S = 0x8d877c; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28 + 0.17, r = 33, x = ZH.x + Math.cos(a) * r, z = ZH.z + Math.sin(a) * r; if (Math.abs(x) < 6) continue; const y = groundY(x, z), h = i % 3 === 1 ? 2.2 + R() * 1.5 : 6.5; add(deco, box(2, 0.5, 2), S, x, y + 0.2, z); add(deco, cyl(0.6, 0.72, h, 12), S, x, y + h / 2 + 0.4, z); if (h > 5) { add(deco, box(1.9, 0.5, 1.9), S, x, y + h + 0.6, z); } else { const q = add(deco, cyl(0.55, 0.6, 2.4, 12), S, x + 1.8, y + 0.5, z + 0.8); q.rotation.set(1.57, 0, R() * 3); } solidCircle(x, z, 0.95, h); }
+    spot(ZH, 14, 3.5, (x, y, z, i) => { const w = 3 + R() * 3, h = 1.2 + R() * 2.2, q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = i % 2 ? 0 : 1.57; add(q, box(w, h, 0.8), 0x7f7a72, 0, h / 2 - 0.2, 0); add(q, box(w * 0.5, h * 0.5, 0.8), 0x7f7a72, -w * 0.2, h + h * 0.2, 0); deco.add(q); solidCircle(x, z, w * 0.36, h); }, 0.8);
+  }
+  spot(ZV, 5, 4, (x, y, z) => { add(deco, cone(2.3, 3.2, 7), HIDE, x, y + 1.4, z); add(deco, cyl(0.05, 0.05, 1.2, 5), 0x4a3324, x, y + 3.4, z); solidCircle(x, z, 1.8, 3); }, 0.7); fire(6, 262, 1.3); fire(-14, 238, 1.2);
+  // boss alanlarını çevreleyen taşlar
+  for (const [id, c, m] of [['yuva', 0xc04aff, 0x3a3440], ['taht', 0x7fe0ff, ICE], ['saray', 0xff3a5a, 0x5f5650]]) { const q = zAt(id), L = new THREE.MeshBasicMaterial({ color: c }), inA = Math.atan2(-q.z, -q.x); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + 0.2, d = Math.abs(Math.atan2(Math.sin(a - inA), Math.cos(a - inA))); if (d < 0.4) continue; const x = q.x + Math.cos(a) * 20, z = q.z + Math.sin(a) * 20, h = 5 + hash(i, 5) * 5, y = groundY(x, z), e = add(deco, id === 'saray' ? box(1.5, h, 1.5) : cyl(0.3, 1.1, h, 6), m, x, y + h / 2 - 0.5, z); e.rotation.set((hash(i, 2) - 0.5) * 0.2, -a, (hash(i, 9) - 0.5) * 0.2); add(deco, new THREE.OctahedronGeometry(0.35), L, x - Math.cos(a) * 0.9, y + h * 0.55, z - Math.sin(a) * 0.9); solidCircle(x, z, 1.1, h); } }
   bakeStatic(deco); scene.add(deco);
 }
 const rnd = Math.random;
@@ -349,7 +393,11 @@ function ambience(dt, f) {
     const a = rnd() * 6.28, r = rand(2, 20), x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, y = groundY(x, z);
     if (zone === 'mezar') emit(x, y + rand(0.2, 1), z, rand(-0.3, 0.3), 0.1, rand(-0.3, 0.3), rnd() < 0.2 ? 0x7affc0 : 0x9a94a0, rnd() < 0.2 ? { life: 5, size: 0.14, end: 0.5 } : { life: 6, size: 3, end: 2, add: 0, a: 0.09 });
     else if (zone === 'orman') emit(x, y + rand(3, 6), z, rand(0.3, 1), rand(-0.9, -0.5), rand(-0.3, 0.5), pick([0xc98a34, 0xa8a03a, 0xb0602c]), { life: 5, size: 0.11, end: 1, add: 0 });
-    else if (zone === 'sinir' || zone === 'magara') emit(x, y + rand(0, 3), z, rand(0.3, 1), rand(0.2, 0.9), rand(-0.2, 0.4), 0xff7a34, { life: 4, size: 0.07, end: 0.4 });
+    else if (zone === 'buz' || zone === 'taht') emit(x, y + rand(3, 7), z, rand(0.4, 1.4), rand(-1.4, -0.7), rand(-0.3, 0.6), 0xf4f8ff, { life: 5, size: 0.09, end: 1, add: 0, a: 0.9 });
+    else if (zone === 'bataklik' || zone === 'yuva') emit(x, y + rand(0.1, 0.8), z, rand(-0.2, 0.2), 0.12, rand(-0.2, 0.2), rnd() < 0.3 ? 0xa6f04a : 0x6a7a5a, rnd() < 0.3 ? { life: 5, size: 0.09, end: 0.5 } : { life: 6, size: 3, end: 2, add: 0, a: 0.09 });
+    else if (zone === 'col') emit(x, y + rand(0, 1.4), z, rand(2.5, 5), rand(-0.1, 0.3), rand(0.3, 1), 0xe0b070, { life: 3, size: rand(0.06, 1.6), end: 1.6, add: 0, a: 0.13 });
+    else if (zone === 'harabe' || zone === 'saray') emit(x, y + rand(0, 3), z, rand(-0.2, 0.2), rand(0.2, 0.7), rand(-0.2, 0.2), 0xc04aff, { life: 4, size: 0.08, end: 0.4 });
+    else if (['sinir', 'magara', 'yanar'].includes(zone)) emit(x, y + rand(0, 3), z, rand(0.3, 1), rand(0.2, 0.9), rand(-0.2, 0.4), 0xff7a34, { life: 4, size: 0.07, end: 0.4 });
     else emit(x, y + rand(0.4, 3), z, rand(0.1, 0.5), rand(-0.1, 0.15), rand(-0.1, 0.3), 0xffe2a0, { life: 5, size: 0.05, end: 0.6, a: 0.7 });
   }
 }

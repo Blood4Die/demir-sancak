@@ -77,7 +77,7 @@ float surf(inout vec3 c,float dist,inout float gloss){
  vec3 g=vec3(w.xz,0.); float n=fb(g*.55),n2=fb(g*3.7),n4=n3(g*17.); c*=(.72+.34*n+.22*n2)*mix(1.,.84+.3*n4,fade); h=(n2*.06+n4*.003)*fade*fade;
  float st=smoothstep(.86,.66,vWN.y+.1*n2); if(st>.01){ vec3 rk=vec3(.46,.38,.37)*(.55+.8*fb(vec3(w.x*.25,w.y*.9,w.z*.25))); c=mix(c,rk,st); }
  if(w.y>20.) c=mix(c,vec3(.95,.88,.9),smoothstep(33.,40.,w.y+n*9.)*smoothstep(.5,.72,vWN.y+n2*.15));
- float mr=max(abs(w.x),abs(w.z)),mm=step(mr,30.5)*max(smoothstep(3.5,3.,min(abs(w.x),abs(w.z))+n2*.8),smoothstep(12.,11.2,length(w.xz)+n2*1.2));
+ float mr=max(abs(w.x),abs(w.z)),mm=step(mr,${(TOWN + 0.5).toFixed(1)})*max(smoothstep(3.5,3.,min(abs(w.x),abs(w.z))+n2*.8),smoothstep(12.,11.2,length(w.xz)+n2*1.2));
  if(mm>.01){ vec2 cb=cobble(w.xz*1.75); float e=smoothstep(.03,.2,cb.x); vec3 cc=mix(vec3(.30,.25,.21),vec3(.60,.53,.48)*(.7+.5*cb.y)*(.75+.4*n2),mix(.75,e,fade)); c=mix(c,cc,mm); h=mix(h,e*.05*fade,mm); }
 #endif
 #ifdef K_LEAF

@@ -80,12 +80,12 @@ function roar(v = 1) { sfx('boom'); deep(150, 48, 2.1, 0.34 * v, 'sawtooth', 23)
 function warHorn() { sfx('swing'); deep(147, 145, 1.5, 0.26, 'sawtooth'); setTimeout(() => deep(220, 216, 2.2, 0.28, 'sawtooth'), 1300); }
 
 // ---- olay ----
-const LAIR = (() => { let b = [0, 72, 0]; for (let x = -26; x <= 26; x += 2) for (let z = 50; z <= 92; z += 2) { const d = Math.min(12, ...circles.map(c => Math.hypot(c.x - x, c.z - z) - c.r)) - Math.hypot(x, z - 66) * 0.05; if (d > b[2]) b = [x, z, d]; } return new V3(b[0], groundY(b[0], b[1]), b[1]); })();
+const LAIR = (() => { let b = [0, 84, 0]; for (let x = -26; x <= 26; x += 2) for (let z = 64; z <= 106; z += 2) { const d = Math.min(12, ...circles.map(c => Math.hypot(c.x - x, c.z - z) - c.r)) - Math.hypot(x, z - 80) * 0.05; if (d > b[2]) b = [x, z, d]; } return new V3(b[0], groundY(b[0], b[1]), b[1]); })();
 const EV = { st: 'off', t: 0, night: 0, clock: 0, m: null, burns: [], beat: 0, sum: 0 }, dragon = dragonModel(), D = dragon.userData; scene.add(dragon);
 const dv = new V3(), dgoal = new V3(), dvel = new V3(), mouth = new V3(), dq = new V3();
 const pose = { fold: 0, neck: 0, jaw: 0, dead: 0, flap: 1, chest: 0, fire: 0, twist: 0, lunge: 0, walk: 0, rear: 0 }; let flapT = 0, flapS = 0;
 const evOn = () => EV.st !== 'off';
-const hurtPct = (p, src) => { const s = stats(); hurt(p * (cls().melee ? 0.62 : 1) * lerp(0.45, 1, clamp(P.lvl / 14, 0, 1)) * s.hp * (100 + s.def * 1.4) / 100, src); };
+const hurtPct = (p, src) => { const s = stats(); hurt(p * (cls().melee ? 0.62 : 1) * lerp(0.45, 1, clamp(P.lvl / 14, 0, 1)) * s.hp / mit(s), src); };
 
 function eventReset() {
   const m = EV.m; if (m) { m.plate.remove(); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (pl.target === m) pl.target = null; } EV.m = null; EV.st = 'off'; EV.clock = 0; EV.burns.length = 0; EV.night = 0; setNight(0); pose.dead = 0;
@@ -208,18 +208,18 @@ function eventReset2() { const n = EV.night, a = allies.splice(0); eventReset();
 // ---- askerler ----
 const allies = [];
 function recruit(i) {
-  const g = humanoid({ skin: 0xc99a74, cloth: NATIONS[P.nation].color, weapon: i % 3 === 2 ? 'mace' : 'sword', helm: 1, wtier: 1 }), a = { g, i, walk: rand(0, 6), cd: rand(0.5, 2), dead: 0, sw: 0 }; g.position.set(rand(-2.5, 2.5), 0, 27 + i * 1.3); g.position.y = groundY(g.position.x, g.position.z); scene.add(g); allies.push(a);
+  const g = humanoid({ skin: 0xc99a74, cloth: NATIONS[P.nation].color, weapon: i % 3 === 2 ? 'mace' : 'sword', helm: 1, wtier: 1 }), a = { g, i, walk: rand(0, 6), cd: rand(0.5, 2), dead: 0, sw: 0 }; g.position.set(rand(-2.5, 2.5), 0, TOWN - 3 + i * 1.3); g.position.y = groundY(g.position.x, g.position.z); scene.add(g); allies.push(a);
 }
 function fallAlly(a, x, z) { if (a.dead) return; a.dead = 0.001; const p = a.g.position, d = Math.hypot(p.x - x, p.z - z) || 1; a.vx = (p.x - x) / d * 7; a.vz = (p.z - z) / d * 7; a.vy = 6; burst(dq.set(p.x, p.y + 1, p.z), 0xff7a2a, 8, 4); }
 function updateAllies(dt) {
   const m = EV.m, cheer = !m || m.dead;
   for (let i = allies.length; i--;) {
     const a = allies[i], p = a.g.position, u = a.g.userData; a.cd -= dt;
-    if (a.dead) { a.dead += dt; a.vy -= 18 * dt; p.x += a.vx * dt; p.z += a.vz * dt; p.y += a.vy * dt; const gy = groundY(p.x, p.z); if (p.y <= gy) { p.y = gy; a.vx = a.vz = 0; a.vy = 0; } a.g.rotation.x = -Math.min(1.5, a.dead * 4); if (a.dead > 9 && !cheer) { a.dead = 0; a.g.rotation.x = 0; p.set(rand(-2.5, 2.5), 0, 29); } continue; }
+    if (a.dead) { a.dead += dt; a.vy -= 18 * dt; p.x += a.vx * dt; p.z += a.vz * dt; p.y += a.vy * dt; const gy = groundY(p.x, p.z); if (p.y <= gy) { p.y = gy; a.vx = a.vz = 0; a.vy = 0; } a.g.rotation.x = -Math.min(1.5, a.dead * 4); if (a.dead > 9 && !cheer) { a.dead = 0; a.g.rotation.x = 0; p.set(rand(-2.5, 2.5), 0, TOWN - 1); } continue; }
     let gx, gz, run = 5.4; const A = a.i / 6 * 6.28 + 0.4;
-    if (a.home) { gx = 0; gz = 20; if (p.z < 24) { scene.remove(a.g); allies.splice(i, 1); continue; } if (EV.night > 0.5) { gx = p.x; gz = p.z; } }
+    if (a.home) { gx = 0; gz = TOWN - 10; if (p.z < TOWN - 6) { scene.remove(a.g); allies.splice(i, 1); continue; } if (EV.night > 0.5) { gx = p.x; gz = p.z; } }
     else if (cheer) { gx = LAIR.x + Math.cos(A) * 9; gz = LAIR.z + Math.sin(A) * 9; } else if (m.fly) { gx = LAIR.x + Math.cos(A) * 9; gz = LAIR.z + Math.sin(A) * 9; } else { gx = m.pos.x + Math.cos(A) * 4.3; gz = m.pos.z + Math.sin(A) * 4.3; }
-    if (!a.home && p.z < 34) { gx = 0; gz = 36; } const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz), go = d > 0.9; let face = go ? Math.atan2(dx, dz) : m ? Math.atan2(m.pos.x - p.x, m.pos.z - p.z) : a.g.rotation.y;
+    if (!a.home && p.z < TOWN + 4) { gx = 0; gz = TOWN + 6; } const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz), go = d > 0.9; let face = go ? Math.atan2(dx, dz) : m ? Math.atan2(m.pos.x - p.x, m.pos.z - p.z) : a.g.rotation.y;
     if (go) { p.x += dx / d * run * dt; p.z += dz / d * run * dt; collide(p, 0.35); a.walk += run * dt * 2.4; } p.y = groundY(p.x, p.z); face -= a.g.rotation.y; a.g.rotation.y += Math.atan2(Math.sin(face), Math.cos(face)) * Math.min(1, dt * 8);
     const sw = go ? Math.sin(a.walk) * 0.7 : 0; a.sw = Math.max(0, a.sw - dt * 2.4); u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = cheer && !go ? -2.6 + Math.sin(time * 9 + a.i) * 0.35 : a.sw ? -2.7 * Math.sin(a.sw * 3.14) : sw * 0.6; bend(u, go ? run : 0, dt, a.walk);
     if (cheer && !go) p.y += Math.abs(Math.sin(time * 5 + a.i * 1.7)) * 0.22;
@@ -250,7 +250,7 @@ function updateEvent(dt) {
   updateBurns(dt); updateAllies(dt);
 }
 function menuDragon(dt) { // açılış ekranında kalenin çevresinde uçar
-  if (evOn()) return; const a = time * 0.27; dragon.visible = true; dq.set(Math.cos(a + 0.35) * 46, 27 + Math.sin(time * 0.4) * 5, Math.sin(a + 0.35) * 46); if (dragon.position.distanceTo(dq) > 70) { dragon.position.copy(dq); dvel.set(0, 0, 0); } flyTo(dq, 13, dt); animDragon(dt, { fold: 0, neck: 0.1, jaw: 0, dead: 0, flap: 0.5 + 0.5 * Math.sin(time * 0.8), chest: 0, fire: 0, twist: 0, lunge: 0, rear: 0, step: 0, aim: 0 });
+  if (evOn()) return; const a = time * 0.27; dragon.visible = true; dq.set(Math.cos(a + 0.35) * 60, 30 + Math.sin(time * 0.4) * 5, Math.sin(a + 0.35) * 60); if (dragon.position.distanceTo(dq) > 70) { dragon.position.copy(dq); dvel.set(0, 0, 0); } flyTo(dq, 13, dt); animDragon(dt, { fold: 0, neck: 0.1, jaw: 0, dead: 0, flap: 0.5 + 0.5 * Math.sin(time * 0.8), chest: 0, fire: 0, twist: 0, lunge: 0, rear: 0, step: 0, aim: 0 });
 }
 
 // ---- oyuncunun kanatları ----
