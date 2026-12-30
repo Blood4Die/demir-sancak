@@ -28,19 +28,20 @@ const cls = () => CLASSES[P.cls];
 // Eşya özellikleri, takım bonusu ve pasif yeteneklerin toplamı
 function setCounts() { const n = {}; for (const s of DEF_SLOTS) { const k = setOf(P.eq[s]); if (k) n[k] = (n[k] || 0) + 1; } return n; }
 function bonus() {
-  const b = { guc: 0, can: 0, zeka: 0, crit: 0, leech: 0, red: 0, spd: 0, gold: 0, atk: 0, hp: 0, mp: 0, skill: 0 }, put = (o, k = 1) => { for (const q in o) b[q] += o[q] * k; };
-  for (const s in P.eq) if (P.eq[s] && P.eq[s].af) { for (const [k, v] of P.eq[s].af) b[k] += v; const r = rebStat(P.eq[s]); b.guc += r; b.can += r; b.zeka += r; }
+  const b = { guc: 0, can: 0, dex: 0, zeka: 0, mana: 0, crit: 0, leech: 0, red: 0, spd: 0, gold: 0, atk: 0, hp: 0, mp: 0, skill: 0 }, put = (o, k = 1) => { for (const q in o) b[q] += o[q] * k; };
+  for (const s in P.eq) if (P.eq[s] && P.eq[s].af) { for (const [k, v] of P.eq[s].af) b[k] += v; const r = rebStat(P.eq[s]); for (const k in STATS) b[k] += r; }
   const n = setCounts(); for (const k in n) for (const [c, o] of SET_BONUS) if (n[k] >= c) put(o);
   for (const p of PASSIVES[P.cls]) if (P.pv[p.id]) put(p.b, P.pv[p.id]); const pb = petBonus(); if (pb) put(pb); return b;
 }
 function stats() {
-  const B = bonus(), sum = {}; for (const k in P.eq) { const it = P.eq[k]; if (it) sum[it.slot] = (sum[it.slot] || 0) + itemPower(it); }
-  const pw = s => sum[s] || 0, guc = P.st.guc + B.guc, zeka = P.st.zeka + B.zeka; let def = Math.floor(P.lvl / 2) + pw('ear') + pw('belt'), hp = (85 + P.lvl * 14) * cls().hpMul + (P.st.can + B.can) * 9;
+  const B = bonus(), sum = {}; for (const k in P.eq) { const it = P.eq[k]; if (it) sum[it.slot] = (sum[it.slot] || 0) + itemPower(it) * (canWear(it) ? 1 : 0.3); } // statı yetmeyen eşya güçsüz kalır
+  const pw = s => Math.round(sum[s] || 0), S = {}; for (const k in STATS) S[k] = P.st[k] + B[k];
+  const main = ST_MAIN[P.cls], hit = P.cls === 'buyucu' ? S.guc * 0.4 : S[main] * 1.6 + S[main === 'dex' ? 'guc' : 'dex'] * 0.4, mind = { buyucu: 0.028, rahip: 0.018 }[P.cls] || 0.006; let def = Math.floor(P.lvl / 2) + Math.round(S.dex * 0.4) + pw('ear') + pw('belt'), hp = (85 + P.lvl * 14) * cls().hpMul + (P.st.can + B.can) * 9;
   for (const s of DEF_SLOTS) def += pw(s); for (const s in HP_MUL) hp += pw(s) * HP_MUL[s];
   return {
-    atk: Math.round(((P.eq.weapon ? pw('weapon') : 4) + pw('ring') + P.lvl * 1.3 + guc * 1.6) * (1 + B.atk / 100)), def, hp: Math.round(hp * (1 + B.hp / 100)),
-    mp: Math.round((cls().mp + P.lvl * 6 + zeka * 7 + pw('ring') * 3) * (1 + B.mp / 100)), leech: B.leech, red: Math.min(50, B.red), spd: B.spd, gold: B.gold,
-    crit: Math.min(75, 6 + pw('ring') / 2 + B.crit) + (pl.buffs.focus ? 35 : 0), skill: (1 + zeka * 0.025 + pw('neck') * 0.01) * (1 + B.skill / 100) * pl.skm,
+    atk: Math.round(((P.eq.weapon ? pw('weapon') : 4) + pw('ring') + P.lvl * 1.3 + hit) * (1 + B.atk / 100)), def, hp: Math.round(hp * (1 + B.hp / 100)),
+    mp: Math.round((cls().mp + P.lvl * 6 + S.mana * 12 + S.zeka * 4 + pw('ring') * 3) * (1 + B.mp / 100)), leech: B.leech, red: Math.min(50, B.red), spd: B.spd, gold: B.gold,
+    crit: Math.min(75, 6 + pw('ring') / 2 + B.crit) + (pl.buffs.focus ? 35 : 0), skill: (1 + S.zeka * mind + (P.cls === 'buyucu' ? S.mana * 0.01 : 0) + pw('neck') * 0.01) * (1 + B.skill / 100) * pl.skm,
   };
 }
 // Malzeme sayacı. Logos kutsaması eskiden beri P.scroll'da durur
@@ -55,12 +56,20 @@ const skTotal = () => P.lvl - 1 + Math.max(0, P.lvl - 30), skFree = () => skTota
 const skMul = r => 1 + SK_DMG * Math.max(0, r - 1), cdMax = i => { const s = SKILLS[P.cls][i]; return s.cd * (1 - SK_CD * Math.max(0, skRank(s.id) - 1)); };
 const BAR_N = 8, BAR_P = 3;
 function newChar(name, c, nation) {
-  P = normalize({ name, cls: c, nation, lvl: 1, xp: 0, gold: 40, pts: 0, st: { guc: 0, can: 0, zeka: 0 }, inv: [], eq: {}, hpPot: 5, mpPot: 5, scroll: 0, mat: {}, v: 6, q: { silah: [0] }, qd: {}, track: 'silah', honor: 0, kills: 0 });
+  P = normalize({ name, cls: c, nation, lvl: 1, xp: 0, gold: 40, pts: 0, st: { guc: 0, can: 0, dex: 0, zeka: 0, mana: 0 }, inv: [], eq: {}, hpPot: 5, mpPot: 5, scroll: 0, mat: {}, v: 7, q: { silah: [0] }, qd: {}, track: 'silah', honor: 0, kills: 0 });
 }
+// Bekleyen puanları sınıfın önerilen dağılımına göre harcar: her puan en geride kalan stata
+function statAuto(p) { const m = ST_MIX[p.cls]; while (p.pts > 0) { const k = Object.keys(m).sort((a, b) => (p.st[a] + 0.5) / m[a] - (p.st[b] + 0.5) / m[b])[0]; p.st[k]++; p.pts--; } }
+const statSpent = () => Object.values(P.st).reduce((a, b) => a + b, 0), statCost = () => P.stFree ? P.lvl * 200 : 0; // ilk sıfırlama bedava
+function statReset() { const c = statCost(); if (!statSpent() || !spend(c)) return; P.stFree = 1; P.pts += statSpent(); for (const k in P.st) P.st[k] = 0; sfx('heal'); afterGear(); renderPanel(); }
 // Eski kayıtlara yeni yuvaları ve skill bar'ı ekler
 function normalize(p) {
   for (const s in EQ) p.eq[s] = p.eq[s] || null; p.mat = p.mat || {}; for (const k in p.mat) if (!Object.hasOwn(MATS, k) || !(p.mat[k] > 0)) delete p.mat[k];
   if (!(p.v >= 6)) { p.v = 6; for (const l of [p.inv, p.store || [], Object.values(p.eq)]) for (const it of l) if (it && isJ(it)) it.plus = jOld(it.plus); Object.assign(p.mat, { lus: 10, mus: p.lvl > 11 ? 8 : 2, comp: 3 }, p.lvl > 26 ? { hus: 6 } : {}, p.lvl > 44 ? { bus: 1, trina: 1 } : {}); } // eski kayıt: takı basamakları çevrilir, ilk parşömenler hediye
+  p.st = p.st || {}; for (const k in STATS) p.st[k] = Math.max(0, p.st[k] | 0);
+  if (p.v < 7) { // beş stata geçiş: puanlar sınıfa göre yeniden dağıtılır, okçunun STR'si DEX, büyücününki MP olur
+    p.v = 7; p.pts = (p.pts | 0) + Object.values(p.st).reduce((a, b) => a + b, 0); for (const k in p.st) p.st[k] = 0; statAuto(p); p.stNew = 1; const to = { okcu: 'dex', buyucu: 'mana' }[p.cls]; if (to) for (const l of [p.inv, p.store || [], Object.values(p.eq)]) for (const it of l) if (it && it.af && !it.af.some(a => a[0] === to)) for (const a of it.af) if (a[0] === 'guc') a[0] = to;
+  }
   const ok = k => !k || ACTIONS[k] || SKILLS[p.cls].some(s => s.id === k);
   if (!Array.isArray(p.bar) || p.bar.length !== BAR_N * BAR_P || !p.bar.every(ok)) { const k = SKILLS[p.cls].map(s => s.id), b = [...k.slice(0, 6), 'hp', 'mp', k[6], 'town', 'roll']; p.bar = [...b, ...Array(BAR_N * BAR_P - b.length).fill(null)]; }
   if (!p.q) { p.q = {}; p.qd = p.lvl > 1 || p.eq.weapon ? { silah: 1, zirh: 1, kusan: 1 } : {}; if (!p.eq.weapon) p.q.silah = [0]; } p.qd = p.qd || {}; for (const k in p.q) if (!questById[k]) delete p.q[k]; p.pets = p.pets || []; p.lvl = clamp(p.lvl | 0, 1, MAX_LVL); p.maps = p.maps || {}; if (!Object.hasOwn(MAPS, p.map || '') || !canEnter(MAPS[p.map], p.nation)) p.map = 'maradon';
@@ -354,7 +363,7 @@ function frame(now) {
 function startGame() {
   P.map = MAP.id; if (!P.maps[MAP.id]) { P.maps[MAP.id] = 1; } P.wp = P.wpm === MAP.id ? P.wp : null; P.wpm = MAP.id; setNation(P.nation); pl.dead = false; pl.cds = Array(7).fill(0); pl.buffs = {}; pl.target = null; pl.auto = false; pl.townCd = 0; pl.gcd = 0; pl.queue = null; pl.skm = 1; pl.lean = 0; pl.zone = null; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
   loots.splice(0).forEach(dropGone); shots.splice(0).forEach(q => scene.remove(q.g)); timers.length = 0;
-  warReset(); spawnMobs(); eventReset(); pl.poison = null; pl.rollT = pl.rollCd = pl.iframe = 0; checkAch(); goTown(); refreshHand(); buildHud(); placeCamera(1); warmUp(); dyn.wait = 1.5; dyn.gpu = 0; save(); lock();
+  warReset(); spawnMobs(); eventReset(); pl.poison = null; pl.rollT = pl.rollCd = pl.iframe = 0; checkAch(); if (P.stNew) { delete P.stNew; setTimeout(() => log('Statlar yenilendi: STR, HP, DEX, INT, MP. Puanların dağıtıldı, C ile bir kez bedava sıfırlayabilirsin', 'r2'), 1500); } goTown(); refreshHand(); buildHud(); placeCamera(1); warmUp(); dyn.wait = 1.5; dyn.gpu = 0; save(); lock();
   log('WASD yürü, sol tık vur, 1-8 skill bar, V kamera'); log('Z hedef seç, R otomatik saldır, I envanter, K yetenek, M harita'); log('G görev defteri, H canavar defteri', 'good'); if (P.q.silah && !P.eq.weapon) log('Silahçı Kaya seni bekliyor: güney yolunun solundaki tezgâh', 'good');
 }
 setInterval(() => { if (mode === 'play') save(); }, 10000);

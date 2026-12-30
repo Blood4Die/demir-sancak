@@ -158,6 +158,17 @@ const PASSIVES = {
 };
 const BONUS_TEXT = { atk: 'Saldırı', hp: 'Can', mp: 'Mana', skill: 'Yetenek gücü', red: 'Hasar azaltma', leech: 'Can çalma', crit: 'Kritik şansı', spd: 'Hareket hızı' };
 
+// Statlar: taban değer sınıfa göre, üstüne oyuncunun dağıttığı puan gelir
+const STATS = { guc: ['STR', 'Güç'], can: ['HP', 'Can'], dex: ['DEX', 'Çeviklik'], zeka: ['INT', 'Zekâ'], mana: ['MP', 'Mana'] };
+const ST_BASE = { savasci: { guc: 65, can: 65, dex: 60, zeka: 50, mana: 50 }, okcu: { guc: 60, can: 60, dex: 70, zeka: 50, mana: 50 }, buyucu: { guc: 50, can: 50, dex: 60, zeka: 70, mana: 70 }, rahip: { guc: 65, can: 60, dex: 50, zeka: 60, mana: 55 } };
+const ST_MAIN = { savasci: 'guc', okcu: 'dex', buyucu: 'zeka', rahip: 'guc' }, ST_MIX = { savasci: { guc: 2, can: 1 }, okcu: { dex: 2, can: 1 }, buyucu: { zeka: 1.5, mana: 0.7, can: 0.8 }, rahip: { guc: 1.5, zeka: 0.7, can: 0.8 } }; // ST_MIX: önerilen dağılım
+// Bir eşyayı kuşanmak için gereken statlar. Çarpan, kademenin seviyesiyle büyür; seviye şartı yoktur
+const NEED_W = { sword: { guc: 2 }, bow: { dex: 2 }, staff: { zeka: 1.4, mana: 0.6 }, mace: { guc: 1.4, zeka: 0.6 } };
+function needOf(it) { // [[stat, değer]]
+  const c = it.slot === 'weapon' ? WKIND[it.kind] : P.cls, k = it.slot === 'weapon' ? NEED_W[it.kind] : JEWEL.includes(it.slot) ? { [ST_MAIN[c]]: 1 } : { [ST_MAIN[c]]: 1.3, can: 0.6 }; return Object.entries(k).map(([s, v]) => [s, ST_BASE[c][s] + Math.round(v * (TIER_LVL[it.tier] - 1))]);
+}
+const statOf = k => ST_BASE[P.cls][k] + P.st[k], canWear = it => it.slot !== 'mat' && needOf(it).every(([s, v]) => statOf(s) >= v); // eşyanın verdiği stat sayılmaz
+const needText = it => needOf(it).map(([s, v]) => STATS[s][0] + ' ' + v).join(', ');
 const TIER_LVL = [1, 6, 12, 19, 27, 36, 46, 56], TIERS = 8;
 const TIER_PRICE = [60, 380, 1300, 3600, 9000, 20000, 42000, 85000];
 const ITEM_NAMES = {
@@ -191,12 +202,12 @@ const DROP_GRADE = { mob: [64, 26, 9, 1], boss: [0, 0, 70, 30], elite: [0, 58, 3
 const rollGrade = w => { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i; return 0; };
 // Ek özellikler: [ad, birim, en az, en çok]. Değer eşya kademesiyle büyür.
 const AFFIX = {
-  guc: ['Güç', '', 1, 2.4], can: ['Dayanıklılık', '', 1, 2.4], zeka: ['Zekâ', '', 1, 2.4], crit: ['Kritik şansı', '%', 1, 2], leech: ['Can çalma', '%', 0.6, 1.1],
+  guc: ['STR', '', 1, 2.4], can: ['HP', '', 1, 2.4], dex: ['DEX', '', 1, 2.4], zeka: ['INT', '', 1, 2.4], mana: ['MP', '', 1, 2.4], crit: ['Kritik şansı', '%', 1, 2], leech: ['Can çalma', '%', 0.6, 1.1],
   red: ['Hasar azaltma', '%', 0.8, 1.5], spd: ['Hareket hızı', '%', 1, 1.8], gold: ['Altın bulma', '%', 4, 8],
 };
-const AFFIX_FOR = { weapon: ['guc', 'zeka', 'crit', 'leech'], ring: ['guc', 'zeka', 'crit', 'gold'], neck: ['can', 'zeka', 'leech', 'gold'], ear: ['guc', 'can', 'zeka', 'red'], belt: ['can', 'guc', 'red', 'gold'], boots: ['can', 'spd', 'red'], glove: ['guc', 'crit', 'red'] };
+const AFFIX_FOR = { weapon: ['guc', 'dex', 'zeka', 'crit', 'leech'], ring: ['guc', 'dex', 'zeka', 'crit', 'gold'], neck: ['can', 'zeka', 'mana', 'leech', 'gold'], ear: ['guc', 'dex', 'can', 'zeka', 'red'], belt: ['can', 'guc', 'dex', 'red', 'gold'], boots: ['can', 'dex', 'spd', 'red'], glove: ['guc', 'dex', 'crit', 'red'] };
 function rollAffixes(slot, tier, n) {
-  const pool = [...(AFFIX_FOR[slot] || ['guc', 'can', 'zeka', 'red'])], out = [];
+  const pool = [...(AFFIX_FOR[slot] || ['guc', 'can', 'dex', 'zeka', 'mana', 'red'])], out = [];
   while (n-- > 0 && pool.length) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], a = AFFIX[k]; out.push([k, Math.max(1, Math.round(rand(a[2], a[3]) * (1 + tier * (a[1] ? 0.45 : 0.9))))]); } return out;
 }
 // Element: unique silahların vuruş etkisi ve aura rengi
@@ -222,7 +233,7 @@ const upCost = it => Math.round(35 * (it.tier + 1) * (it.tier + 1) * (it.plus + 
 const JMAX = 3, J_MUL = [1, 1.35, 1.75, 2.3], jOld = p => p < 4 ? p && 1 : p < 8 ? 2 : 3; // jOld: eski +10'lu takının karşılığı
 // Reverse: +7..+10 High ve Unique eşya çevrilir, sonra +30'a kadar güçlenir
 const REB_MAX = 30, REB_OF = { 7: 1, 8: 5, 9: 11, 10: 21 }, rebPlus = r => r < 5 ? 7 : r < 11 ? 8 : r < 21 ? 9 : 10, rebRate = r => r < 5 ? 60 : r < 11 ? 45 : r < 21 ? 35 : 25;
-const rebStat = it => it.reb ? 1 + Math.floor(it.reb / 3) : 0; // üç temel özelliğe eklenir
+const rebStat = it => it.reb ? 1 + Math.floor(it.reb / 3) : 0; // beş stata da eklenir
 function pMul(it) {
   if (isJ(it)) return J_MUL[Math.min(JMAX, it.plus)]; if (!it.reb) return upMul(it.plus); if (it.reb >= 21) return upMul(10) * (1 + (it.reb - 21) * 0.0128);
   const k = [1, 5, 11, 21], i = it.reb < 5 ? 0 : it.reb < 11 ? 1 : 2; return lerp(upMul(7 + i), upMul(8 + i), (it.reb - k[i]) / (k[i + 1] - k[i]));
@@ -264,7 +275,7 @@ const itemName = it => baseName(it) + (it.slot === 'mat' ? (it.n > 1 ? ' (' + it
 const broken = it => it.du !== undefined && it.du <= 0, nameCss = it => it.reb ? '#5cf0c0' : RARITY[it.rar].css;
 const itemPower = it => it.slot === 'mat' ? 0 : Math.round(BASE[it.slot][it.tier] * RARITY[it.rar].mul * pMul(it) * (broken(it) ? 0.5 : 1));
 function itemStats(it) {
-  if (it.slot === 'mat') return [MATS[it.kind].text]; const p = itemPower(it), r = rebStat(it), R = r ? ['Reverse: Güç, Dayanıklılık, Zekâ +' + r] : [];
+  if (it.slot === 'mat') return [MATS[it.kind].text]; const p = itemPower(it), r = rebStat(it), R = r ? ['Reverse: bütün statlar +' + r] : [];
   if (it.slot === 'weapon') return ['Saldırı +' + p, ...R];
   if (DEF_SLOTS.includes(it.slot)) return ['Savunma +' + p, 'Can +' + p * HP_MUL[it.slot], ...R];
   if (it.slot === 'neck') return ['Can +' + p * 6, 'Yetenek gücü +%' + p];

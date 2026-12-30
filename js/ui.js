@@ -128,30 +128,31 @@ const affixText = ([k, v]) => AFFIX[k][0] + ' +' + AFFIX[k][1] + v;
 // Eşya kartı. rival: üstündeki eşya, güç farkı buna göre yazılır
 function itemInfo(it, rival, worn) {
   if (it.slot === 'mat') { const h = el('h3', { textContent: itemName(it) }); h.style.color = RARITY[it.rar].css; return card(el('div', { className: 'th' }, el('img', { src: iconOf(it), alt: '' }), el('div', {}, h, line('Sende ' + matGet(it.kind) + ' tane', 'dim'))), line(MATS[it.kind].text), line('Satış: ' + itemValue(stackOf(it.kind)).toLocaleString('tr') + ' altın', 'dim')); }
-  const G = RARITY[it.rar], h = el('h3', { textContent: itemName(it) }), low = P.lvl < TIER_LVL[it.tier], d = rival ? itemPower(it) - itemPower(rival) : 0, el_ = elementOf(it), sk = setOf(it), n = sk ? setCounts()[sk] || 0 : 0; h.style.color = nameCss(it);
+  const G = RARITY[it.rar], h = el('h3', { textContent: itemName(it) }), low = !canWear(it), d = rival ? itemPower(it) - itemPower(rival) : 0, el_ = elementOf(it), sk = setOf(it), n = sk ? setCounts()[sk] || 0 : 0; h.style.color = nameCss(it);
   const tag = el('span', { className: 'grade', textContent: G.name }); tag.style.background = G.css; const c = card(el('div', { className: 'th' }, el('img', { src: iconOf(it), alt: '' }), el('div', {}, h, el('p', { className: 'dim' }, tag, ' ' + (it.reb ? 'Reverse ' : '') + SLOTS[it.slot] + (it.slot === 'weapon' ? ' (' + CLASSES[WKIND[it.kind]].name + ')' : '') + (worn ? ', kuşanılı' : '') + (it.lock ? ', kilitli' : ''))))
     , ...itemStats(it).map((s, i) => el('p', { className: 'stat' }, s, !i && d ? el('em', { className: d > 0 ? 'good' : 'bad', textContent: (d > 0 ? ' ▲ ' : ' ▼ ') + Math.abs(d) }) : null)), ...(it.af || []).map(a => line(affixText(a), 'af')));
   if (el_) { const p = line(ELEMENT[el_].name + ': ' + ELEMENT[el_].text); p.style.color = ELEMENT[el_].css; c.append(p); }
   if (sk) { c.append(line(SETS[sk] + ' (' + n + ' / 5)', n >= 3 ? 'gold' : 'dim')); for (const [q, , x] of SET_BONUS) c.append(line(q + ' parça: ' + x, n >= q ? 'good' : 'dim')); }
   if (it.du < 100) c.append(line('Sağlamlık: ' + Math.ceil(it.du) + ' / 100', it.du > 15 ? 'dim' : 'bad'));
   if (isJ(it) && it.plus < JMAX) c.append(line('Aynısından üç tane birleşince +' + (it.plus + 1) + ' olur', 'dim'));
-  c.append(line('Gereken seviye: ' + TIER_LVL[it.tier], low ? 'bad' : 'dim'), line('Satış: ' + itemValue(it).toLocaleString('tr') + ' altın', 'dim')); return c;
+  if (it.slot !== 'weapon' || it.kind === cls().weapon) c.append(el('p', { className: 'needs' }, 'Gereken: ', ...needOf(it).map(([s, v]) => el('span', { className: statOf(s) >= v ? 'good' : 'bad', textContent: STATS[s][0] + ' ' + v + (statOf(s) >= v ? '' : ' (sende ' + statOf(s) + ')') })))); else c.append(line('Gereken: ' + needText(it), 'dim')); if (worn && low) c.append(line('Statın yetmiyor, eşya güçsüz çalışıyor', 'bad'));
+  c.append( line('Satış: ' + itemValue(it).toLocaleString('tr') + ' altın', 'dim')); return c;
 }
 // Eşyanın üstteki karşılığı: boş yer varsa yok, iki yer de doluysa zayıf olanı
 const eqKeyOf = it => Object.keys(P.eq).find(k => P.eq[k] === it), eqKeys = s => Object.keys(EQ).filter(k => EQ[k] === s);
 function rivalOf(it) { if (eqKeyOf(it)) return it; const l = eqKeys(it.slot).map(k => P.eq[k]); return l.some(q => !q) || !l.length ? null : l.sort((a, b) => itemPower(a) - itemPower(b))[0]; }
 function itemTip(it) { const cur = rivalOf(it), cmp = cur && cur !== it; return el('div', { className: 'tts' }, itemInfo(it, cmp ? cur : null, cur === it), cmp ? itemInfo(cur, null, true) : null); }
 function itemCard(it, onclick, use, ghost) {
-  const e = el('button', { type: 'button', className: 'item' + (selected && it && selected.id === it.id ? ' sel' : '') + (it && P.lvl < TIER_LVL[it.tier] ? ' low' : '') });
+  const e = el('button', { type: 'button', className: 'item' + (selected && it && selected.id === it.id ? ' sel' : '') + (it && it.slot !== 'mat' && !canWear(it) ? ' low' : '') });
   if (!it) { e.tabIndex = -1; if (ghost) e.innerHTML = `<small>${ghost}</small>`; return e; }
   e.classList.add('r' + it.rar); if (it.slot === 'mat') { e.innerHTML = `<img alt="" draggable="false" src="${iconOf(it)}">${it.n > 1 ? '<b>' + it.n + '</b>' : ''}`; e.setAttribute('aria-label', itemName(it)); e._tip = () => itemInfo(it); dragFrom(e, {}, onclick, use); return e; }
-  if (it.reb) e.classList.add('reb'); else if (it.plus >= 7) e.classList.add(it.plus >= 9 ? 'hot' : 'glow'); if (it.du <= 15) e.classList.add('worn'); const cur = rivalOf(it), up = cur !== it && (it.slot !== 'weapon' || it.kind === cls().weapon) && P.lvl >= TIER_LVL[it.tier] && (!cur || itemPower(it) > itemPower(cur));
+  if (it.reb) e.classList.add('reb'); else if (it.plus >= 7) e.classList.add(it.plus >= 9 ? 'hot' : 'glow'); if (it.du <= 15) e.classList.add('worn'); const cur = rivalOf(it), up = cur !== it && (it.slot !== 'weapon' || it.kind === cls().weapon) && canWear(it) && (!cur || itemPower(it) > itemPower(cur));
   e.innerHTML = `<img alt="" draggable="false" src="${iconOf(it)}">${it.reb || it.plus ? '<b>+' + (it.reb || it.plus) + '</b>' : ''}${it.lock ? '<u></u>' : up ? '<s>▲</s>' : ''}`; e.setAttribute('aria-label', itemName(it) + ', ' + RARITY[it.rar].name); e._tip = () => itemTip(it); dragFrom(e, { it }, onclick, use); return e;
 }
 function detail(it, ...actions) { return el('div', { className: 'detail' }, it ? itemInfo(it, null, !!eqKeyOf(it)) : el('p', { textContent: 'Bir eşya seç.' }), el('div', { className: 'row' }, ...actions)); }
 const removeInv = it => { P.inv = P.inv.filter(q => q.id !== it.id); };
 function equip(it, key) { // key: sürüklenen yer. Yoksa boş olan, o da yoksa zayıfın yeri
-  if (it.slot === 'mat' || eqKeyOf(it)) return; if (it.slot === 'weapon' && it.kind !== cls().weapon) return log('Bu silah senin sınıfına uygun değil', 'bad'); if (P.lvl < TIER_LVL[it.tier]) { log(TIER_LVL[it.tier] + '. seviyede kuşanabilirsin', 'bad'); return; }
+  if (it.slot === 'mat' || eqKeyOf(it)) return; if (it.slot === 'weapon' && it.kind !== cls().weapon) return log('Bu silah senin sınıfına uygun değil', 'bad'); if (!canWear(it)) return log('Statın yetmiyor. Gereken: ' + needText(it), 'bad');
   if (!key) { const l = eqKeys(it.slot), w = rivalOf(it); key = l.find(k => !P.eq[k]) || l.find(k => P.eq[k] === w); }
   const at = P.inv.indexOf(it), old = P.eq[key]; if (at < 0) return; if (old) P.inv[at] = old; else P.inv.splice(at, 1); P.eq[key] = it; sfx('anvil'); hideTip(); afterGear(); renderPanel();
 }
@@ -173,7 +174,7 @@ const PANELS = {
     const doll = el('canvas', { width: 280, height: 380, title: 'Çevirmek için sürükle' }); let dx = null;
     doll.onpointerdown = e => { dx = e.clientX; doll.setPointerCapture(e.pointerId); }; doll.onpointermove = e => { if (dx === null) return; dollYaw += (e.clientX - dx) * 0.012; dx = e.clientX; drawDoll(doll); }; doll.onpointerup = () => { dx = null; }; drawDoll(doll);
     const use = (k, name, n) => { const e = el('button', { type: 'button', className: 'item use' }); e.innerHTML = `<img alt="" draggable="false" src="${itemIcon(k)}"><b>${n}</b>`; e.setAttribute('aria-label', name + ', ' + n + ' tane'); e._tip = () => ACTIONS[k] ? actionTip(k) : card(el('h3', { textContent: name }), line(MATS.logos.text)); dragFrom(e, ACTIONS[k] ? { act: k } : {}, null, ACTIONS[k] ? () => { potion(k); renderPanel(); } : null); return e; };
-    const acts = !it ? [el('span', { className: 'dim', textContent: 'Sağ tık kuşandırır, sürüklersen yer değiştirir. ▲ üstündekinden güçlü demek.' })] : [worn ? btn('Çıkar', () => unequip(it), { className: 'main' }) : btn('Kuşan', () => equip(it), { className: 'main', disabled: P.lvl < TIER_LVL[it.tier] }),  btn(it.lock ? 'Kilidi aç' : 'Kilitle', () => { it.lock = !it.lock; save(); renderPanel(); })];
+    const acts = !it ? [el('span', { className: 'dim', textContent: 'Sağ tık kuşandırır, sürüklersen yer değiştirir. ▲ üstündekinden güçlü demek.' })] : [worn ? btn('Çıkar', () => unequip(it), { className: 'main' }) : btn('Kuşan', () => equip(it), { className: 'main', disabled: !canWear(it) }),  btn(it.lock ? 'Kilidi aç' : 'Kilitle', () => { it.lock = !it.lock; save(); renderPanel(); })];
     const fact = (a, b) => el('p', { className: 'fact' }, el('span', { textContent: a }), el('strong', { textContent: b }));
     return ['Envanter', el('div', { className: 'inv' }, el('div', { className: 'left' },
       el('div', { className: 'doll' }, el('div', {}, eq('helm'), eq('armor'), eq('pants'), eq('glove'), eq('boots'), eq('weapon')), doll, el('div', {}, eq('ear'), eq('ear2'), eq('neck'), eq('ring'), eq('ring2'), eq('belt'))),
@@ -198,10 +199,12 @@ const PANELS = {
   map: () => mapPanel(),
   ach: () => achPanel(),
   char() {
-    const s = stats(), rows = [['guc', 'Güç', 'Saldırıyı artırır'], ['can', 'Dayanıklılık', 'Canı artırır'], ['zeka', 'Zekâ', 'Mana ve yetenek gücü']];
+    const s = stats(), B = bonus(), mainW = NEED_W[cls().weapon], use = { guc: P.cls === 'buyucu' ? 'Az saldırı' : P.cls === 'okcu' ? 'Az saldırı' : 'Saldırı, silah ve zırh şartı', can: 'Can, zırh şartı', dex: P.cls === 'okcu' ? 'Saldırı, savunma, silah ve zırh şartı' : 'Savunma, az saldırı', zeka: P.cls === 'buyucu' ? 'Yetenek gücü, mana, asa ve zırh şartı' : P.cls === 'rahip' ? 'Yetenek ve şifa gücü, gürz şartı' : 'Az yetenek gücü ve mana', mana: P.cls === 'buyucu' ? 'Çok mana, yetenek gücü, asa şartı' : 'Çok mana' }, rows = Object.keys(STATS).map(k => [k, STATS[k][0] + ' (' + STATS[k][1] + ')', use[k]]);
+    const add1 = (k, n) => { n = Math.min(n, P.pts); P.pts -= n; P.st[k] += n; afterGear(); renderPanel(); };
     const rb = P.lvl >= MAX_LVL && el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: 'Rebirth ' + (P.reb || 0) + ' / ' + REB_LVL }), el('span', { textContent: 'Son seviyede tecrübe çubuğunu doldur, yeniden doğ: her seferinde 5 stat puanı' })), btn('Yeniden doğ', rebirth, { className: 'main', disabled: P.xp < rebNeed() || P.reb >= REB_LVL }));
     return [P.name, el('div', { className: 'cols' }, el('div', {}, el('p', { textContent: NATIONS[P.nation].name + ', ' + P.lvl + '. seviye ' + cls().name }), el('p', { className: P.pts ? 'good' : 'dim', textContent: 'Dağıtılacak puan: ' + P.pts }), rb || null,
-      ...rows.map(([k, n, d]) => el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: n + ' ' + P.st[k] }), el('span', { textContent: d })), btn('Artır', () => { if (P.pts) { P.pts--; P.st[k]++; save(); renderPanel(); } }, { disabled: !P.pts })))),
+      ...rows.map(([k, n, d]) => el('div', { className: 'buy st' + (mainW[k] ? ' main' : '') }, el('div', {}, el('strong', {}, n + ' ' + statOf(k), B[k] ? el('em', { textContent: ' +' + B[k] }) : null), el('span', { textContent: d })), btn('+1', () => add1(k, 1), { disabled: !P.pts }), btn('+10', () => add1(k, 10), { disabled: P.pts < 10 }))),
+      el('div', { className: 'row' }, btn('Önerilen dağıt', () => { statAuto(P); sfx('win'); afterGear(); renderPanel(); }, { className: P.pts ? 'main' : '', disabled: !P.pts }), btn(statCost() ? 'Statları sıfırla: ' + statCost().toLocaleString('tr') + ' altın' : 'Statları sıfırla: ilki bedava', statReset, { disabled: !statSpent() || P.gold < statCost() })), el('p', { className: 'dim', textContent: 'Eşya kuşanmak için seviye değil stat gerekir. Eşyanın verdiği stat (yeşil) şarta sayılmaz.' })),
       el('div', { className: 'detail' }, ...[['Saldırı', s.atk], ['Savunma', s.def], ['Can', s.hp], ['Mana', s.mp], ['Kritik', '%' + num(s.crit)], ['Yetenek gücü', '%' + Math.round(s.skill * 100)], ['Can çalma', '%' + num(s.leech)], ['Hasar azaltma', '%' + num(s.red)], ['Hareket hızı', '+%' + num(s.spd)], ['Altın bulma', '+%' + s.gold], ['Şeref', P.honor + ' (' + rankOf(P.honor) + ')'], ['Kesilen', P.kills]].map(([a, b]) => el('p', { className: 'line' }, el('span', { textContent: a }), el('strong', { textContent: b })))))];
   },
   potion() {

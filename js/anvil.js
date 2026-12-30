@@ -8,7 +8,7 @@ const upNeed = it => it.rar === 3 ? ['bus'] : it.rar === 2 ? ['hus', 'bus'] : [i
 const upRate = (it, sc, tr) => Math.min(100, Math.round(UP_CHANCE[it.plus] * (sc === 'bus' ? BUS_MUL : 1) * (tr ? TRINA_MUL : 1) * 10) / 10);
 function anRemove(it) { // yanan eşya; son silahı yanan elsiz kalmaz
   const k = eqKeyOf(it); removeInv(it); if (k) P.eq[k] = null;
-  if (k === 'weapon' && !P.inv.some(q => q.slot === 'weapon' && q.kind === cls().weapon && P.lvl >= TIER_LVL[q.tier])) { P.eq.weapon = makeItem('weapon', 0, 0, 0, cls().weapon); return ' Baran sana eski bir silah verdi.'; } return '';
+  if (k === 'weapon' && !P.inv.some(q => q.slot === 'weapon' && q.kind === cls().weapon && canWear(q))) { P.eq.weapon = makeItem('weapon', 0, 0, 0, cls().weapon); return ' Baran sana eski bir silah verdi.'; } return '';
 }
 function anRun(job, ms = 1300) { // çekiç üç kez iner, sonra iş yapılır
   if (AN.busy) return; Object.assign(AN, { busy: true, fx: 'beat', msg: '', cls: '' }); const who = P; for (const t of [150, 570, 990]) setTimeout(() => sfx('anvil'), t); renderPanel();
@@ -78,10 +78,10 @@ function tabJoin() {
 }
 function tabRev() {
   const can = i => !isJ(i) && i.rar > 1 && (i.reb || i.plus >= 7); if (AN.it && (!anHas(AN.it) || !can(AN.it))) AN.it = null; const it = AN.it; let side;
-  if (!it) side = anBox(anBig(null, 'Eşya seç'), anMsg(), el('p', { className: 'dim', textContent: '+7 ve üstü High ya da Unique eşya Reverse’e çevrilir: +7 → Reverse +1, +8 → +5, +9 → +11, +10 → +21. Sonra +30’a kadar güçlenir ve üç temel özelliğini de artırır.' }));
+  if (!it) side = anBox(anBig(null, 'Eşya seç'), anMsg(), el('p', { className: 'dim', textContent: '+7 ve üstü High ya da Unique eşya Reverse’e çevrilir: +7 → Reverse +1, +8 → +5, +9 → +11, +10 → +21. Sonra +30’a kadar güçlenir ve bütün statlarını da artırır.' }));
   else { const r = it.reb, cost = revCost(it), pre = r ? { ...it, reb: r + 1 } : { ...it, reb: REB_OF[it.plus] }, k = r ? 'rstr' : 'rev', rate = r ? Math.min(100, rebRate(r) * (AN.tr ? TRINA_MUL : 1)) : 100, top = r >= REB_MAX;
     side = anBox(anBig(it), anMsg(), el('div', { className: 'anrow' }, anSlot(k, true), r && !top ? anSlot('trina', AN.tr, () => { AN.tr = !AN.tr; renderPanel(); }) : null, [1, 5, 11, 21].includes(r) ? anSlot('rest') : null),
-      top ? el('p', { className: 'good', textContent: 'Reverse +30, bundan ötesi yok.' }) : el('p', { className: 'chance', textContent: '%' + num(rate) }), top ? null : el('p', { textContent: (r ? 'Reverse +' + pre.reb : 'Reverse +' + pre.reb + ' olur') + ': güç ' + itemPower(it) + ' → ' + itemPower(pre) + ', temel özellikler +' + rebStat(pre) }), top ? null : el('p', { className: 'dim', textContent: r ? 'Tutmazsa eşya yanmaz, parşömen gider.' : 'Çevirme hep tutar.' }),
+      top ? el('p', { className: 'good', textContent: 'Reverse +30, bundan ötesi yok.' }) : el('p', { className: 'chance', textContent: '%' + num(rate) }), top ? null : el('p', { textContent: (r ? 'Reverse +' + pre.reb : 'Reverse +' + pre.reb + ' olur') + ': güç ' + itemPower(it) + ' → ' + itemPower(pre) + ', bütün statlar +' + rebStat(pre) }), top ? null : el('p', { className: 'dim', textContent: r ? 'Tutmazsa eşya yanmaz, parşömen gider.' : 'Çevirme hep tutar.' }),
       el('div', { className: 'anrow' }, top ? null : btn(AN.busy ? 'Dövülüyor…' : (r ? 'Güçlendir: ' : 'Çevir: ') + fmtG(cost), () => doRev(k), { className: 'main', disabled: AN.busy || !matGet(k) || P.gold < cost }), [1, 5, 11, 21].includes(r) ? btn('+' + rebPlus(r) + ' hâline döndür', () => doRev('rest'), { disabled: AN.busy || !matGet('rest') }) : null), !top && !matGet(k) ? el('p', { className: 'bad', textContent: MATS[k].name + ' gerekiyor.' }) : null); }
   return el('div', { className: 'cols' }, anGrid(anItems(can), 'Çevrilecek eşyan yok. High ya da Unique bir eşyayı +7 yap.'), side);
 }
