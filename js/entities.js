@@ -146,12 +146,14 @@ function blast(p, r, dmg, opt, color) {
 // ---- ganimet ----
 const loots = [], beamTex = canvasTex(64, (c, n) => { const g = c.createLinearGradient(0, 0, 0, n); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(0, 0, n, n); });
 function dropLoot(m, content) {
-  const g = new THREE.Group(), best = content.item ? RARITY[content.item.rar].css : '#c9973a';
+  if (content.mats && !Object.keys(content.mats).length) content.mats = null; const mk = content.mats && Object.keys(content.mats).sort((a, b) => MATS[b].rar - MATS[a].rar)[0];
+  const g = new THREE.Group(), best = content.item ? RARITY[content.item.rar].css : mk ? RARITY[MATS[mk].rar].css : '#c9973a';
   add(g, cached('sack', () => [P_(ball(0.26, 11, 8), 0x9a6c3e, K.cloth, [0, 0.2, 0], [0, 0, 0], [1, 0.85, 1]), P_(cyl(0.13, 0.07, 0.16, 9, true), 0x9a6c3e, K.cloth, [0, 0.48, 0]), P_(torus(0.085, 0.022), 0xd8a440, K.metal, [0, 0.4, 0], [1.57, 0, 0]), P_(cyl(0.07, 0.07, 0.02, 9), 0xf0c040, K.metal, [0.3, 0.03, 0.1]), P_(cyl(0.07, 0.07, 0.02, 9), 0xf0c040, K.metal, [0.24, 0.03, -0.2], [0.3, 0, 0])]), arrowMat);
   const gl = glow(best, content.item ? 2 : 1.1, 0.5); gl.position.y = 0.35; g.add(gl);
   if (content.item) { const b = add(g, beamGeo, beamMats[best] || (beamMats[best] = new THREE.MeshBasicMaterial({ color: best, map: beamTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), 0, 2.6, 0, false); b.receiveShadow = false; }
   g.position.set(m.pos.x, groundY(m.pos.x, m.pos.z), m.pos.z); scene.add(g); const l = { g, ...content, life: content.item && content.item.rar === 3 ? 300 : 90 };
   if (content.item) { const it = content.item, e = document.createElement('div'); e.className = 'plate loot r' + it.rar; e.textContent = itemName(it); e.style.display = 'none'; $('plates').append(e); l.tag = e; if (it.rar === 3) { sfx('win'); ring(g.position, 4, 0xc77dff, 1.2); boom(g.position, 2, 0xc77dff); } }
+  else if (mk && MATS[mk].rar > 1) { const e = document.createElement('div'); e.className = 'plate loot r' + MATS[mk].rar; e.textContent = MATS[mk].name; e.style.display = 'none'; $('plates').append(e); l.tag = e; }
   loots.push(l);
 }
 const dropGone = l => { scene.remove(l.g); if (l.tag) l.tag.remove(); };
@@ -159,12 +161,14 @@ const dropGone = l => { scene.remove(l.g); if (l.tag) l.tag.remove(); };
 // ---- kasabalılar ----
 const npcs = [
   { id: 'quest', name: 'Komutan Tuğrul', role: 'Görevler', x: 0, z: 7, look: { skin: 0xc99a74, cloth: 'own', helm: 1, beard: 0x6b5a4c, weapon: 'sword', wtier: 1 } },
-  { id: 'smith', name: 'Demirci Baran', role: '+ basma', x: -11, z: -5.6, look: { skin: 0xa8714c, cloth: 0x4a3a32, hair: 0x2a1c18, beard: 0x2a1c18, weapon: 'mace', wtier: 1 } },
+  { id: 'scroll', name: 'Parşömenci Haluk', role: 'Basma parşömenleri', x: -7.6, z: -8.8, look: { skin: 0xb98a64, cloth: 0x3a4a7a, hair: 0xb8b0a4, beard: 0xb8b0a4, robe: 1 } },
+  { id: 'kaos', name: 'Simyacı Zühre', role: 'Kaos Çarkı ve çevirme', x: 8.6, z: 3.6, look: { skin: 0xd8ab86, cloth: 0x4a2a6a, hair: 0x1c1420, robe: 1 } },
+  { id: 'smith', name: 'Demirci Baran', role: 'Örs: basma, takı, reverse', x: -11, z: -5.6, look: { skin: 0xa8714c, cloth: 0x4a3a32, hair: 0x2a1c18, beard: 0x2a1c18, weapon: 'mace', wtier: 1 } },
   { id: 'store', name: 'Depocu Sungur', role: 'Eşya deposu', x: -8.4, z: 3.4, look: { skin: 0xb98a64, cloth: 0x6a5a3a, hair: 0x9a948c, beard: 0x9a948c } },
   { id: 'potion', name: 'İksirci Ayla', role: 'İksir ve parşömen', x: 12.6, z: -8.6, look: { skin: 0xd8ab86, cloth: 0x4c6b46, hair: 0x7a3a22 } },
   { id: 'arms', name: 'Silahçı Kaya', role: 'Silah alım satım', x: -10.4, z: 21, look: { skin: 0xb98a64, cloth: 0x7a2a20, hair: 0x1f1814, beard: 0x1f1814, weapon: 'sword', wtier: 3 } },
   { id: 'armor', name: 'Zırhçı Elif', role: 'Zırh alım satım', x: 10.4, z: 21, look: { skin: 0xd8ab86, cloth: 0x2f5a78, hair: 0x4a2a1a } },
-  { id: 'jewel', name: 'Kuyumcu Nergis', role: 'Kolye ve yüzük', x: 10.4, z: 31, look: { skin: 0xc99a74, cloth: 0x6a3a8a, hair: 0x2a1c18 } },
+  { id: 'jewel', name: 'Kuyumcu Nergis', role: 'Küpe, kolye, yüzük, kemer', x: 10.4, z: 31, look: { skin: 0xc99a74, cloth: 0x6a3a8a, hair: 0x2a1c18 } },
   { id: 'pet', name: 'Terbiyeci Umay', role: 'Evcil hayvanlar', x: -8.6, z: 30, look: { skin: 0xc99a74, cloth: 0x5a7a3a, hair: 0x8a5a2a } },
   { id: 'market', name: 'Pazarcı Yusuf', role: 'Oyuncu pazarı', x: 30, z: -8, look: { skin: 0xa8714c, cloth: 0xb87a2a, hair: 0x6a6058, beard: 0x6a6058 } },
 ];

@@ -129,20 +129,20 @@ const traitOf = d => d.boss ? 'Boss' : (d.hpm || 1) >= 2 ? 'Dayanıklı: canı �
 
 // Canavara özel ganimet: [eşya türü, kademe, yüzde]. Başka yerden düşmez.
 const DROPS = {
-  wolf: [['boots', 0, 9], ['glove', 0, 9]], boar: [['armor', 0, 8], ['helm', 0, 8], ['pants', 0, 8]],
-  goblin: [['sword', 1, 4], ['bow', 1, 4], ['boots', 1, 5]], shaman: [['staff', 1, 6], ['neck', 1, 7]], ogre: [['mace', 1, 10], ['armor', 1, 10], ['helm', 1, 9]],
-  skeleton: [['sword', 2, 5], ['pants', 1, 6], ['glove', 1, 6]], bonearcher: [['bow', 2, 7], ['ring', 1, 8]],
-  bear: [['mace', 2, 7], ['armor', 2, 8]], bandit: [['staff', 2, 5], ['neck', 2, 6], ['glove', 2, 6]], ambusher: [['boots', 2, 9], ['helm', 2, 9]],
-  soldier: [['sword', 3, 4], ['helm', 3, 5], ['pants', 2, 6]], marksman: [['bow', 3, 7], ['boots', 3, 8], ['ring', 2, 7]],
-  gorum: [['mace', 3, 45], ['staff', 3, 45], ['armor', 3, 40], ['neck', 3, 30]],
-  spider: [['bow', 4, 4], ['glove', 3, 6]], swamp: [['mace', 4, 9], ['armor', 4, 9]], hag: [['staff', 4, 8], ['ring', 3, 9], ['pants', 3, 8]],
-  queen: [['sword', 4, 45], ['helm', 4, 40], ['neck', 4, 35], ['pants', 4, 40]],
-  scorpion: [['bow', 5, 5], ['boots', 4, 7]], raider: [['sword', 5, 5], ['glove', 4, 7], ['neck', 5, 4]], sandgolem: [['mace', 5, 10], ['armor', 5, 10], ['ring', 4, 9]],
-  icewolf: [['boots', 5, 6], ['glove', 5, 6]], icewitch: [['staff', 5, 9], ['ring', 5, 7]], icegiant: [['helm', 5, 10], ['pants', 5, 10]],
-  icelord: [['sword', 6, 40], ['staff', 6, 40], ['armor', 6, 35], ['neck', 6, 30]],
-  imp: [['bow', 6, 5], ['glove', 6, 6]], hound: [['boots', 6, 7], ['ring', 6, 5]], lavagolem: [['mace', 6, 11], ['helm', 6, 10], ['pants', 6, 10]],
-  darkknight: [['sword', 7, 4], ['helm', 7, 4], ['pants', 7, 4]], deathmage: [['staff', 7, 6], ['neck', 7, 5], ['glove', 7, 6]], guardian: [['mace', 7, 9], ['boots', 7, 9]],
-  hakan: [['bow', 7, 45], ['armor', 7, 50], ['ring', 7, 40], ['sword', 7, 35]],
+  wolf: [['boots', 0, 9], ['glove', 0, 9], ['ring', 0, 5]], boar: [['armor', 0, 8], ['helm', 0, 8], ['pants', 0, 8], ['belt', 0, 6]],
+  goblin: [['sword', 1, 4], ['bow', 1, 4], ['boots', 1, 5], ['ear', 1, 4]], shaman: [['staff', 1, 6], ['neck', 1, 7]], ogre: [['mace', 1, 10], ['armor', 1, 10], ['helm', 1, 9], ['belt', 1, 9]],
+  skeleton: [['sword', 2, 5], ['pants', 1, 6], ['glove', 1, 6], ['ear', 1, 5]], bonearcher: [['bow', 2, 7], ['ring', 1, 8], ['belt', 1, 5]],
+  bear: [['mace', 2, 7], ['armor', 2, 8], ['belt', 2, 7]], bandit: [['staff', 2, 5], ['neck', 2, 6], ['glove', 2, 6], ['ear', 2, 5]], ambusher: [['boots', 2, 9], ['helm', 2, 9], ['ring', 2, 5]],
+  soldier: [['sword', 3, 4], ['helm', 3, 5], ['pants', 2, 6], ['belt', 3, 4]], marksman: [['bow', 3, 7], ['boots', 3, 8], ['ring', 2, 7], ['ear', 3, 4]],
+  gorum: [['mace', 3, 45], ['staff', 3, 45], ['armor', 3, 40], ['neck', 3, 30], ['belt', 3, 35]],
+  spider: [['bow', 4, 4], ['glove', 3, 6], ['ear', 3, 5]], swamp: [['mace', 4, 9], ['armor', 4, 9], ['belt', 4, 8]], hag: [['staff', 4, 8], ['ring', 3, 9], ['pants', 3, 8], ['ear', 4, 6]],
+  queen: [['sword', 4, 45], ['helm', 4, 40], ['neck', 4, 35], ['pants', 4, 40], ['ear', 4, 40]],
+  scorpion: [['bow', 5, 5], ['boots', 4, 7], ['ring', 4, 5]], raider: [['sword', 5, 5], ['glove', 4, 7], ['neck', 5, 4], ['ear', 5, 4]], sandgolem: [['mace', 5, 10], ['armor', 5, 10], ['ring', 4, 9], ['belt', 5, 8]],
+  icewolf: [['boots', 5, 6], ['glove', 5, 6], ['ear', 5, 5]], icewitch: [['staff', 5, 9], ['ring', 5, 7], ['neck', 5, 5]], icegiant: [['helm', 5, 10], ['pants', 5, 10], ['belt', 6, 7]],
+  icelord: [['sword', 6, 40], ['staff', 6, 40], ['armor', 6, 35], ['neck', 6, 30], ['belt', 6, 35]],
+  imp: [['bow', 6, 5], ['glove', 6, 6], ['ear', 6, 5]], hound: [['boots', 6, 7], ['ring', 6, 5], ['belt', 6, 5]], lavagolem: [['mace', 6, 11], ['helm', 6, 10], ['pants', 6, 10], ['neck', 6, 6]],
+  darkknight: [['sword', 7, 4], ['helm', 7, 4], ['pants', 7, 4], ['belt', 7, 4]], deathmage: [['staff', 7, 6], ['neck', 7, 5], ['glove', 7, 6], ['ear', 7, 5]], guardian: [['mace', 7, 9], ['boots', 7, 9], ['ring', 7, 6]],
+  hakan: [['bow', 7, 45], ['armor', 7, 50], ['ring', 7, 40], ['sword', 7, 35], ['ear', 7, 40], ['belt', 7, 40]],
 };
 const WKIND = { sword: 'savasci', bow: 'okcu', staff: 'buyucu', mace: 'rahip' };
 const dropItem = ([k, tier], rar, plus = 0) => WKIND[k] ? makeItem('weapon', tier, rar, plus, k) : makeItem(k, tier, rar, plus);
@@ -172,16 +172,21 @@ const ITEM_NAMES = {
   glove: ['Deri Eldiven', 'Demir Eldiven', 'Kemik Pençe', 'Sınır Beyi Eldiveni', 'Kabuk Eldiven', 'Altın Kum Eldiveni', 'Buzul Eldiveni', 'Kara Hakan Eldiveni'],
   boots: ['Yumuşak Çizme', 'Demir Çizme', 'Kemik Çizme', 'Sınır Beyi Çizmesi', 'Kabuk Çizme', 'Altın Kum Çizmesi', 'Buzul Çizmesi', 'Kara Hakan Çizmesi'],
   neck: ['Boncuk Kolye', 'Diş Kolye', 'Ruh Kolyesi', 'Ejder Kolyesi', 'Zehir Kolyesi', 'Güneş Kolyesi', 'Ayaz Kolyesi', 'Karanlık Kolye'],
+  ear: ['Bakır Küpe', 'Diş Küpe', 'Ruh Küpesi', 'Ejder Küpesi', 'Zehir Küpesi', 'Güneş Küpesi', 'Ayaz Küpesi', 'Karanlık Küpe'],
+  belt: ['Deri Kemer', 'Zincir Kemer', 'Ruh Kemeri', 'Ejder Kemeri', 'Zehir Kemeri', 'Güneş Kemeri', 'Ayaz Kemeri', 'Karanlık Kemer'],
   ring: ['Bakır Yüzük', 'Kurt Yüzüğü', 'Ruh Yüzüğü', 'Ejder Yüzüğü', 'Zehir Yüzüğü', 'Güneş Yüzüğü', 'Ayaz Yüzüğü', 'Karanlık Yüzük'],
 };
-const SLOTS = { helm: 'Miğfer', armor: 'Zırh', pants: 'Pantolon', boots: 'Çizme', weapon: 'Silah', glove: 'Eldiven', neck: 'Kolye', ring: 'Yüzük' };
+const SLOTS = { helm: 'Miğfer', armor: 'Zırh', pants: 'Pantolon', boots: 'Çizme', weapon: 'Silah', glove: 'Eldiven', ear: 'Küpe', neck: 'Kolye', ring: 'Yüzük', belt: 'Kemer' };
+// Üstte taşınan yerler: iki küpe, iki yüzük. Değer, oraya giren eşya türü
+const EQ = { helm: 'helm', armor: 'armor', pants: 'pants', glove: 'glove', boots: 'boots', weapon: 'weapon', ear: 'ear', ear2: 'ear', neck: 'neck', ring: 'ring', ring2: 'ring', belt: 'belt' };
+const JEWEL = ['ear', 'neck', 'ring', 'belt'], isJ = it => JEWEL.includes(it.slot);
 const DEF_SLOTS = ['armor', 'helm', 'pants', 'glove', 'boots'], BAG = 48, STORE = 64;
 // Eşya sınıfı. rar: 0 Low, 1 Middle, 2 High, 3 Unique. Sınıf arttıkça güç ve ek özellik sayısı artar.
 const RARITY = [
   { name: 'Low', mul: 1, css: '#cfc6b8' },
   { name: 'Middle', mul: 1.25, css: '#62b8f0' },
-  { name: 'High', mul: 1.6, css: '#f5b83a' },
-  { name: 'Unique', mul: 2.1, css: '#d58bff' },
+  { name: 'High', mul: 1.6, css: '#c99bff' },
+  { name: 'Unique', mul: 2.1, css: '#ffcb3d' },
 ];
 const DROP_GRADE = { mob: [64, 26, 9, 1], boss: [0, 0, 70, 30], elite: [0, 58, 36, 6] };
 const rollGrade = w => { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i; return 0; };
@@ -190,7 +195,7 @@ const AFFIX = {
   guc: ['Güç', '', 1, 2.4], can: ['Dayanıklılık', '', 1, 2.4], zeka: ['Zekâ', '', 1, 2.4], crit: ['Kritik şansı', '%', 1, 2], leech: ['Can çalma', '%', 0.6, 1.1],
   red: ['Hasar azaltma', '%', 0.8, 1.5], spd: ['Hareket hızı', '%', 1, 1.8], gold: ['Altın bulma', '%', 4, 8],
 };
-const AFFIX_FOR = { weapon: ['guc', 'zeka', 'crit', 'leech'], ring: ['guc', 'zeka', 'crit', 'gold'], neck: ['can', 'zeka', 'leech', 'gold'], boots: ['can', 'spd', 'red'], glove: ['guc', 'crit', 'red'] };
+const AFFIX_FOR = { weapon: ['guc', 'zeka', 'crit', 'leech'], ring: ['guc', 'zeka', 'crit', 'gold'], neck: ['can', 'zeka', 'leech', 'gold'], ear: ['guc', 'can', 'zeka', 'red'], belt: ['can', 'guc', 'red', 'gold'], boots: ['can', 'spd', 'red'], glove: ['guc', 'crit', 'red'] };
 function rollAffixes(slot, tier, n) {
   const pool = [...(AFFIX_FOR[slot] || ['guc', 'can', 'zeka', 'red'])], out = [];
   while (n-- > 0 && pool.length) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], a = AFFIX[k]; out.push([k, Math.max(1, Math.round(rand(a[2], a[3]) * (1 + tier * (a[1] ? 0.45 : 0.9))))]); } return out;
@@ -202,34 +207,74 @@ const ELEMENT = {
 };
 const UNIQUE_W = { sword: [['Ay Kıran', 'ice'], ['Kızıl Fetih', 'fire'], ['Gök Yaran', 'storm']], mace: [['Gök Tokmağı', 'storm'], ['Güneş Hükmü', 'holy'], ['Kor Çekici', 'fire']], staff: [['Ayaz Nefesi', 'ice'], ['Evren Yüreği', 'fire'], ['Zehir Tacı', 'venom']], bow: [['Engerek', 'venom'], ['Gök Yarığı', 'storm'], ['Kış Fısıltısı', 'ice']] };
 const uqNo = t => t < 3 ? 0 : t < 6 ? 1 : 2; // unique silahın hangi biçimi
-const UNIQUE_A = { armor: 'Zırhı', helm: 'Miğferi', pants: 'Dizliği', glove: 'Eldiveni', boots: 'Çizmesi', neck: 'Kolyesi', ring: 'Yüzüğü' };
+const UNIQUE_A = { armor: 'Zırhı', helm: 'Miğferi', pants: 'Dizliği', glove: 'Eldiveni', boots: 'Çizmesi', neck: 'Kolyesi', ring: 'Yüzüğü', ear: 'Küpesi', belt: 'Kemeri' };
 const SETS = { t1: 'Zincir takım', t2: 'Kemik takım', t3: 'Sınır Beyi takımı', t4: 'Kabuk takım', t5: 'Altın Kum takımı', t6: 'Buzul takım', t7: 'Kara Hakan takımı', u4: 'Bozkurt takımı', u5: 'Evren takımı' };
 const SET_BONUS = [[3, { hp: 6 }, 'Can +%6'], [5, { atk: 8, red: 4 }, 'Saldırı +%8, hasar azaltma +%4']];
 const lookOf = it => !it ? -1 : it.rar === 3 && it.slot !== 'weapon' ? (it.tier < 4 ? 4 : 5) : it.tier < 4 || it.slot === 'weapon' ? it.tier : it.tier + 2; // 0-3 ve 6-9 kademeler, 4 Bozkurt, 5 Evren
 const setOf = it => !it || !DEF_SLOTS.includes(it.slot) ? null : it.rar === 3 ? 'u' + lookOf(it) : it.tier ? 't' + it.tier : null;
 const elementOf = it => it && it.slot === 'weapon' && it.rar === 3 ? UNIQUE_W[it.kind][uqNo(it.tier)][1] : null;
-const BASE = { weapon: [8, 17, 29, 44, 64, 90, 122, 160], armor: [5, 9, 15, 23, 34, 47, 62, 80], helm: [3, 5, 8, 13, 19, 26, 34, 44], pants: [2, 4, 7, 11, 16, 22, 29, 38], glove: [1, 2, 4, 6, 9, 13, 17, 22], boots: [1, 2, 4, 6, 9, 13, 17, 22], neck: [2, 4, 7, 10, 14, 18, 23, 28], ring: [2, 4, 6, 8, 10, 12, 14, 16] };
-const HP_MUL = { armor: 4, helm: 2, pants: 2, glove: 1, boots: 1, neck: 6 };
-// +1 .. +10 başarı oranları (yüzde)
-const UP_CHANCE = [100, 100, 95, 85, 75, 65, 50, 35, 25, 15];
+const BASE = { weapon: [8, 17, 29, 44, 64, 90, 122, 160], armor: [5, 9, 15, 23, 34, 47, 62, 80], helm: [3, 5, 8, 13, 19, 26, 34, 44], pants: [2, 4, 7, 11, 16, 22, 29, 38], glove: [1, 2, 4, 6, 9, 13, 17, 22], boots: [1, 2, 4, 6, 9, 13, 17, 22], neck: [2, 4, 7, 10, 14, 18, 23, 28], ring: [2, 4, 6, 8, 10, 12, 14, 16], ear: [1, 2, 3, 5, 7, 9, 11, 14], belt: [2, 3, 5, 8, 12, 16, 21, 27] };
+const HP_MUL = { armor: 4, helm: 2, pants: 2, glove: 1, boots: 1, neck: 6, ear: 3, belt: 5 };
+// Basma: +1 .. +10 başarı oranları (yüzde). Kutsanmış parşömen 1,25 ile, Trina 1,2 ile çarpar. Tutmazsa eşya yanar.
+const UP_CHANCE = [100, 100, 100, 70, 70, 60, 35, 15, 8, 4], BUS_MUL = 1.25, TRINA_MUL = 1.2;
 const upMul = p => 1 + p * 0.09 + Math.max(0, p - 6) * 0.09;
 const upCost = it => Math.round(35 * (it.tier + 1) * (it.tier + 1) * (it.plus + 1));
+// Takılar basılmaz, birleştirilir: aynısından üç tane bir üst basamağı verir, en çok +3
+const JMAX = 3, J_MUL = [1, 1.35, 1.75, 2.3], jOld = p => p < 4 ? p && 1 : p < 8 ? 2 : 3; // jOld: eski +10'lu takının karşılığı
+// Reverse: +7..+10 High ve Unique eşya çevrilir, sonra +30'a kadar güçlenir
+const REB_MAX = 30, REB_OF = { 7: 1, 8: 5, 9: 11, 10: 21 }, rebPlus = r => r < 5 ? 7 : r < 11 ? 8 : r < 21 ? 9 : 10, rebRate = r => r < 5 ? 60 : r < 11 ? 45 : r < 21 ? 35 : 25;
+const rebStat = it => it.reb ? 1 + Math.floor(it.reb / 3) : 0; // üç temel özelliğe eklenir
+function pMul(it) {
+  if (isJ(it)) return J_MUL[Math.min(JMAX, it.plus)]; if (!it.reb) return upMul(it.plus); if (it.reb >= 21) return upMul(10) * (1 + (it.reb - 21) * 0.0128);
+  const k = [1, 5, 11, 21], i = it.reb < 5 ? 0 : it.reb < 11 ? 1 : 2; return lerp(upMul(7 + i), upMul(8 + i), (it.reb - k[i]) / (k[i + 1] - k[i]));
+}
+
+// ---- malzemeler: çantada yer tutmaz, P.mat içinde sayılır ----
+// rar: ad rengi. price: Parşömenci Haluk'un fiyatı (yoksa satmaz)
+const MATS = {
+  lus: { name: 'Low basma parşömeni', rar: 0, price: 150, c: 0xcfc6b8, text: 'Low eşyayı basar.' },
+  mus: { name: 'Middle basma parşömeni', rar: 1, price: 900, c: 0x62b8f0, text: 'Middle eşyayı basar.' },
+  hus: { name: 'High basma parşömeni', rar: 2, price: 4500, c: 0xc99bff, text: 'High eşyayı basar.' },
+  bus: { name: 'Kutsanmış basma parşömeni', rar: 3, price: 30000, c: 0xffcb3d, text: 'Unique eşyayı yalnızca bu basar. High eşyada şansı 1,25 katına çıkarır.' },
+  trina: { name: 'Trina Taşı', rar: 3, c: 0xff6ad8, text: 'Basma sırasında örse eklenir, tutma şansını 1,2 katına çıkarır (%50 ise %60 olur). Satılmaz, düşer.' },
+  logos: { name: 'Logos kutsaması', rar: 2, price: 9000, c: 0xffffff, text: 'Basma tutmazsa eşya yanmaz, ama bir basamak düşebilir. Trina ile birlikte kullanılmaz.' },
+  comp: { name: 'Takı birleştirme parşömeni', rar: 1, price: 600, c: 0x4ad8a0, text: 'Aynı üç takıyı bir üst basamakta birleştirir. Hep tutar.' },
+  rev: { name: 'Reverse parşömeni', rar: 3, price: 45000, c: 0x3affc8, text: '+7 ve üstü High ya da Unique eşyayı Reverse yapar.' },
+  rstr: { name: 'Reverse güçlendirme parşömeni', rar: 2, price: 9000, c: 0x2ab8ff, text: 'Reverse eşyayı bir basamak güçlendirir. Tutmazsa eşya kalır, parşömen gider.' },
+  rest: { name: 'Rebirth geri dönüş parşömeni', rar: 1, price: 8000, c: 0xd8a08a, text: 'Reverse +1, +5, +11 ve +21 eşyayı eski hâline döndürür.' },
+  g1: { name: 'Yeşil Kaos Taşı', rar: 1, gem: 1, c: 0x4ae05a, text: 'Kaos Çarkı’nda kırılır. 6-12. seviye eşyaları.' },
+  g2: { name: 'Mavi Kaos Taşı', rar: 1, gem: 2, c: 0x3a8cff, text: 'Kaos Çarkı’nda kırılır. 19-27. seviye eşyaları.' },
+  g3: { name: 'Kızıl Kaos Taşı', rar: 2, gem: 3, c: 0xff3a3a, text: 'Kaos Çarkı’nda kırılır. 36-46. seviye eşyaları.' },
+  g4: { name: 'Kara Kaos Taşı', rar: 3, gem: 4, c: 0x6a3aa8, text: 'Kaos Çarkı’nda kırılır. 46-56. seviye eşyaları.' },
+  toz: { name: 'Büyü tozu', rar: 1, c: 0xa8c8ff, text: 'Eşya parçalayınca çıkar. Simyacı Zühre’de çevirme ve takas için kullanılır.' },
+};
+const matVal = k => MATS[k].price || { trina: 20000, g1: 600, g2: 2400, g3: 8000, g4: 20000, toz: 1500 }[k];
+// Bütün canavarlardan düşebilen malzemeler: [ad, yüzde]. Seviyeye göre değişir
+function matDrops(d) {
+  const l = d.lvl, L = l < 20 ? [['lus', 10], ['comp', 2], ['g1', 3]] : l < 36 ? [['lus', 4], ['mus', 8], ['comp', 2.5], ['g2', 3], ['trina', 0.2]] : l < 50 ? [['mus', 5], ['hus', 5], ['comp', 3], ['g3', 3], ['trina', 0.5], ['bus', 0.3]] : [['hus', 7], ['comp', 3], ['g4', 3], ['trina', 0.9], ['bus', 0.9], ['rstr', 2], ['rev', 0.3]];
+  if (!d.boss) return L; return [[L.find(e => MATS[e[0]].gem)[0], 100, 3], ['trina', 50], ['bus', 60], ['comp', 100, 2], ['logos', 60], ...(l > 40 ? [['rstr', 100, 3], ['rev', 35]] : [])];
+}
 
 let itemSeq = Date.now();
 function makeItem(slot, tier, rar = 0, plus = 0, weapon = null) {
-  return { id: ++itemSeq, slot, tier, rar, plus, kind: slot === 'weapon' ? weapon : slot, af: rollAffixes(slot, tier, rar) };
+  return { id: ++itemSeq, slot, tier, rar, plus: JEWEL.includes(slot) ? Math.min(JMAX, plus) : plus, kind: slot === 'weapon' ? weapon : slot, af: rollAffixes(slot, tier, rar) };
 }
-const baseName = it => it.rar < 3 ? ITEM_NAMES[it.kind][it.tier] : it.slot === 'weapon' ? UNIQUE_W[it.kind][uqNo(it.tier)][0] : (it.tier < 4 ? 'Bozkurt ' : 'Evren ') + UNIQUE_A[it.slot];
-const itemName = it => baseName(it) + (it.plus ? ' +' + it.plus : '');
-const itemPower = it => Math.round(BASE[it.slot][it.tier] * RARITY[it.rar].mul * upMul(it.plus));
+const stackOf = (k, n = 1) => ({ id: ++itemSeq, slot: 'mat', kind: k, n, tier: 0, rar: MATS[k].rar, plus: 0, af: [] }); // takas ve pazarda malzeme destesi
+const baseName = it => it.slot === 'mat' ? MATS[it.kind].name : it.rar < 3 ? ITEM_NAMES[it.kind][it.tier] : it.slot === 'weapon' ? UNIQUE_W[it.kind][uqNo(it.tier)][0] : (it.tier < 4 ? 'Bozkurt ' : 'Evren ') + UNIQUE_A[it.slot];
+const itemName = it => baseName(it) + (it.slot === 'mat' ? (it.n > 1 ? ' (' + it.n + ' tane)' : '') : it.reb ? ' (Reverse) +' + it.reb : it.plus ? ' +' + it.plus : '');
+const broken = it => it.du !== undefined && it.du <= 0, nameCss = it => it.reb ? '#5cf0c0' : RARITY[it.rar].css;
+const itemPower = it => it.slot === 'mat' ? 0 : Math.round(BASE[it.slot][it.tier] * RARITY[it.rar].mul * pMul(it) * (broken(it) ? 0.5 : 1));
 function itemStats(it) {
-  const p = itemPower(it);
-  if (it.slot === 'weapon') return ['Saldırı +' + p];
-  if (DEF_SLOTS.includes(it.slot)) return ['Savunma +' + p, 'Can +' + p * HP_MUL[it.slot]];
+  if (it.slot === 'mat') return [MATS[it.kind].text]; const p = itemPower(it), r = rebStat(it), R = r ? ['Reverse: Güç, Dayanıklılık, Zekâ +' + r] : [];
+  if (it.slot === 'weapon') return ['Saldırı +' + p, ...R];
+  if (DEF_SLOTS.includes(it.slot)) return ['Savunma +' + p, 'Can +' + p * HP_MUL[it.slot], ...R];
   if (it.slot === 'neck') return ['Can +' + p * 6, 'Yetenek gücü +%' + p];
-  return ['Kritik +%' + p, 'Mana +' + p * 4];
+  if (it.slot === 'ring') return ['Saldırı +' + p, 'Kritik +%' + p / 2, 'Mana +' + p * 3];
+  return ['Savunma +' + p, 'Can +' + p * HP_MUL[it.slot]];
 }
-const itemValue = it => Math.round(TIER_PRICE[it.tier] * 0.3 * RARITY[it.rar].mul * (1 + it.plus * 0.35));
+const itemValue = it => it.slot === 'mat' ? Math.round(matVal(it.kind) * 0.25) * it.n : Math.round(TIER_PRICE[it.tier] * 0.3 * RARITY[it.rar].mul * (isJ(it) ? 0.8 * Math.pow(3, it.plus) : 1 + it.plus * 0.35 + (it.reb || 0) * 0.3));
+const buyPrice = k => t => Math.round(TIER_PRICE[t] * (WKIND[k] ? 1.2 : { armor: 1, helm: 0.7, neck: 0.8, ring: 0.7, ear: 0.6, belt: 0.7 }[k] || 0.45));
+const fixCost = it => it && it.du < 100 ? Math.ceil(TIER_PRICE[it.tier] * 0.12 * RARITY[it.rar].mul * (100 - Math.max(0, it.du)) / 100) : 0;
 
 // ---- görevler ----
 // g: hedefler. t: talk (npc), kill (mob, n), zone (bölge), plus (n), wear (n parça), pet, elite (n), war. w: kendi sınıfının silahı
@@ -243,8 +288,12 @@ const QUESTS = [
   Q_('silah', 'bas', 1, 'İlk silahın', 'Elin boş yola çıkılmaz. Silahçı Kaya sana göre bir silah ayırdı, yanına uğra. Güney yolunun solundaki tezgâhta.', [{ t: 'talk', npc: 'arms' }], { item: ['w', 0, 1], gold: 30, xp: 20 }),
   Q_('zirh', 'bas', 1, 'Sırtını kolla', 'Zırhçı Elif yeni erlere eski yeleklerinden veriyor. Yolun karşısında bekliyor.', [{ t: 'talk', npc: 'armor' }], { after: 'silah', item: ['armor', 0, 0], gold: 20, xp: 20 }),
   Q_('kusan', 'bas', 1, 'Er gibi görün', 'Envanteri aç (I) ve en az iki parça kuşan. Sağ tık kuşandırır.', [{ t: 'wear', n: 2 }], { after: 'zirh', hpPot: 5, gold: 20, xp: 25 }),
+  Q_('parsomen', 'bas', 3, 'Parşömenin dili', 'Demirci yalnızca örsü döver, işi parşömen görür. Parşömenci Haluk ilk desteyi bedava verir.', [{ t: 'talk', npc: 'scroll' }], { mat: { lus: 5 }, gold: 60 }),
   Q_('dost', 'bas', 4, 'Can dostu', 'Terbiyeci Umay’ın bir yavrusu sahipsiz kaldı. Yanında yürür, düşen eşyayı senin için toplar.', [{ t: 'talk', npc: 'pet' }], { pet: 'dog', gold: 40 }),
-  Q_('demir', 'bas', 6, 'Örsün başında', 'Demirci Baran’da bir eşyayı +3 yap. İlk iki basma hep tutar.', [{ t: 'plus', n: 3 }], { scroll: 2 }),
+  Q_('demir', 'bas', 6, 'Örsün başında', 'Demirci Baran’da bir eşyayı +3 yap. İlk üç basma hep tutar, sonrası kısmet. Eşyanın sınıfına uygun parşömen ister.', [{ t: 'plus', n: 3 }], { scroll: 1, mat: { lus: 5, mus: 2 } }),
+  Q_('taki', 'bas', 10, 'Üçü bir araya', 'Takılar basılmaz, birleştirilir. Aynı takıdan üç tane bul ya da Nergis’ten al, Baran’ın örsünde birleştir.', [{ t: 'comp', n: 1 }], { mat: { comp: 3 }, item: ['ear', 1, 1] }),
+  Q_('kaos', 'bas', 14, 'Kaos Çarkı', 'Canavarlardan düşen Kaos Taşlarını Simyacı Zühre’nin çarkında kır. İçinden ne çıkacağını o da bilmez.', [{ t: 'kaos', n: 1 }], { mat: { g1: 2 } }),
+  Q_('reverse', 'bas', 40, 'Tersine dönen çelik', 'High ya da Unique bir eşyayı +7 yap, sonra Baran’da Reverse’e çevir.', [{ t: 'reb', n: 1 }], { mat: { rstr: 5, trina: 1 } }),
   Q_('elit', 'bas', 8, 'Altın adlılar', 'Arada bir iri, parlayan, adı altın renkli yaratıklar çıkar. İkisini devir.', [{ t: 'elite', n: 2 }], { item: ['ring', 1, 1] }),
   Q_('kurt', 'cayir', 1, 'Sürünün başı belada', 'Çayırdaki bozkurtlar sürüye dadandı. Beşini indir. Güney kapısından çık.', [K_('wolf', 5)], { after: 'silah', item: ['helm', 0, 1], xp: 50 }),
   Q_('domuz', 'cayir', 2, 'Deşilen tarla', 'Domuzlar tarlayı deşiyor. Altı yaban domuzu kes.', [K_('boar', 6)], { after: 'kurt', item: ['pants', 0, 1] }),

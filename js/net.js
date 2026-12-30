@@ -11,7 +11,7 @@ const loadScript = src => new Promise((ok, no) => { const s = document.createEle
 function fbBackend(db) {
   const V = firebase.database.ServerValue;
   return {
-    now: V.TIMESTAMP, get: async p => (await db.ref(p).once('value')).val(), set: (p, v) => db.ref(p).set(v), push: (p, v) => db.ref(p).push(v), del: p => db.ref(p).remove(),
+    now: V.TIMESTAMP, get: async p => (await db.ref(p).once('value')).val(), set: (p, v) => db.ref(p).set(v), push: (p, v) => db.ref(p).push(v), del: p => db.ref(p).remove(), upd: (p, v) => db.ref(p).update(v),
     gone: p => db.ref(p).onDisconnect().remove(), keep: p => db.ref(p).onDisconnect().cancel(),
     on(p, cb) { const r = db.ref(p), f = s => cb(s.val()); r.on('value', f); return () => r.off('value', f); },
     // seen: silme reddedilirse Firebase mesajı geri getirir; aynı mesaj ikinci kez işlenmemeli
@@ -101,7 +101,7 @@ function roster(l) { // kanaldaki oyuncuların listesi değişti
 function netLeave() {
   if (NET.war || NET.ev) { NET.war = NET.ev = null; } const had = NET.room; for (const f of NET.offs.splice(0)) try { f(); } catch (e) { } for (const r of [...NET.peers.values()]) dropPeer(r, true);
   if (had && NET.db) for (const p of [roomPath('players', NET.uid), ...NET.boxes]) NET.db.del(p).catch(() => { });
-  NET.on = false; NET.host = true; NET.room = null; NET.party = []; NET.hostId = null; netUi(); netFlush(true);
+  NET.on = false; NET.host = true; NET.room = null; NET.party = []; NET.seek = false; pl.stall = ''; NET.hostId = null; netUi(); netFlush(true);
 }
 function netKick(why) { if (mode !== 'menu') { save(); NET.dirty = false; $('tomenu').click(); } else netLeave(); authMsg(why); }
 

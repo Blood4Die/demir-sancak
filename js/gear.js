@@ -22,14 +22,36 @@ function capeGeo(c, long) {
   g.computeVertexNormals(); return [{ ...P_(g, c, K.cloth), f: (x, y) => y < -H + 0.05 ? 1.7 : 1.08 + y * 0.32 }];
 }
 
+// ---- sınıf silueti ve boy görünümü ----
+// Savaşçı ağır levhalı, okçu atkılı ve hançerli, büyücü yüksek yakalı, rahip uzun şeritli ve güneş nişanlı
+const CL_BODY = {
+  savasci: (at, C, A, T, E) => [P_(arcPlate(0.15, 0.2, 0.13, 1.75, 2.78, 16), A, K.metal, [0, 1.59, -0.01]), P_(arcPlate(0.203, 0.206, 0.014, 1.75, 2.78, 16), T, K.metal, [0, 1.657, -0.01]), ...[-1, 1].flatMap(s => [P_(tube([[s * 0.17, 1.48, 0.09], [s * 0.05, 1.25, 0.168], [-s * 0.14, 1.03, 0.11]], 0.017, 14), 0x3a2820, K.leather), P_(horn([[s * 0.17, 0.99, 0.05], [s * 0.225, 0.9, 0.06], [s * 0.235, 0.78, 0.07]], 0.04, tip(0.2), 10), A, K.metal)]), P_(cyl(0.062, 0.062, 0.03, 18), T, K.metal, [0, 0.975, 0.148], [1.57, 0, 0]), gem(E, 0.03, [0, 0.975, 0.168], [1, 1, 0.5])],
+  okcu: (at, C, A, T) => [P_(loft([[1.49, 0.13, 0.12, 0, 0.005], [1.54, 0.145, 0.135, 0, 0.01], [1.6, 0.118, 0.115, 0, 0.012], [1.63, 0.1, 0.1, 0, 0.01]], 20, 0.03), C, K.cloth), P_(horn([[-0.06, 1.55, -0.12], [-0.1, 1.42, -0.2], [-0.07, 1.22, -0.23], [-0.12, 1.02, -0.27]], 0.055, tip(0.45), 14), C, K.cloth, [0, 0, 0], [0, 0, 0], [1, 1, 0.75]), P_(tube([[0.16, 1.48, 0.08], [0, 1.26, 0.172], [-0.15, 1.02, 0.12]], 0.02, 14), 0x4a2e22, K.leather), ...[0, 1, 2].map(i => P_(cyl(0.013, 0.013, 0.07, 7), i % 2 ? 0x8af04a : 0xc8443a, K.lit, [0.085 - i * 0.055, 1.38 - i * 0.075, 0.168], [0, 0, -0.7])), ...[-1, 1].flatMap(s => [{ g: blade([[-0.2, -0.001, 0.001, 0.001], [-0.14, -0.018, 0.018, 0.005], [0, -0.022, 0.022, 0.006]]), c: 0xb8c0ca, k: K.metal, p: [s * 0.19, 0.93, 0.0], r: [0, 1.3, s * 0.25] }, P_(cyl(0.013, 0.015, 0.1, 7), 0x3a2820, K.leather, [s * 0.178, 0.985, 0.0], [0, 0, s * 0.25])])],
+  buyucu: (at, C, A, T, E) => [P_(arcPlate(0.13, 0.235, 0.24, 1.5, 3.28, 20), C, K.cloth, [0, 1.65, -0.02]), P_(arcPlate(0.237, 0.24, 0.016, 1.5, 3.28, 20), T, K.metal, [0, 1.768, -0.02]), P_(loft([[1.37, 0.265, 0.19], [1.44, 0.245, 0.17], [1.52, 0.165, 0.12], [1.565, 0.105, 0.1]], 24, 0.03), shade(C, 0.75), K.cloth), P_(loft([[1.362, 0.268, 0.193], [1.385, 0.262, 0.187]], 24, 0.03, false), T, K.metal), ...[-1, 1].map(s => P_(horn([[s * 0.13, 1.53, 0.1], [s * 0.06, 1.46, 0.165], [0, 1.42, 0.178]], 0.011, mid, 9), T, K.metal)), P_(torus(0.042, 0.009, 6.2832, 18), T, K.metal, [0, 1.39, 0.182]), gem(E, 0.036, [0, 1.39, 0.185], [1, 1.3, 0.5]), P_(box(0.07, 0.095, 0.03), 0x5a2a2c, K.leather, [-0.17, 0.88, 0.09], [0, -0.7, 0.1])],
+  rahip: (at, C, A, T, E) => [...[-1, 1].flatMap(s => [P_(loft([[0.62, 0.038, 0.008, s * 0.078, 0.215], [0.95, 0.036, 0.008, s * 0.075, 0.155], [1.25, 0.036, 0.008, s * 0.08, 0.172], [1.45, 0.036, 0.008, s * 0.1, 0.142], [1.53, 0.036, 0.008, s * 0.1, 0.08]], 8), 0xefe4cc, K.cloth), P_(loft([[0.6, 0.042, 0.011, s * 0.078, 0.217], [0.65, 0.042, 0.011, s * 0.078, 0.211]], 8), GOLD, K.metal), P_(torus(0.02, 0.006, 6.2832, 12), GOLD, K.metal, [s * 0.078, 0.76, 0.2])]), P_(torus(0.05, 0.011, 6.2832, 20), GOLD, K.metal, [0, 1.35, 0.182]), P_(ball(0.03, 10, 8), 0xffe08a, K.lit, [0, 1.35, 0.182], [0, 0, 0], [1, 1, 0.5]), ...Array.from({ length: 8 }, (_, i) => P_(cone(0.011, 0.05, 4), GOLD, K.metal, [Math.cos(i * 0.785) * 0.077, 1.35 + Math.sin(i * 0.785) * 0.077, 0.182], [0, 0, i * 0.785 - 1.571])), P_(loft([[1.5, 0.15, 0.125], [1.56, 0.115, 0.105], [1.6, 0.108, 0.102]], 18), 0xefe4cc, K.cloth)],
+};
+const CL_ARM = {
+  savasci: (s, at, C, A, T) => { const z = at > 0 ? 1 + at * 0.02 : 0.85; return [P_(half(0.165 * z, 18), A, at > 0 ? K.metal : K.leather, [s * 0.03, 0.045, 0], [0, 0, -s * 0.42], [1, 0.72, 1.05]), P_(torus(0.165 * z, 0.011, 6.2832, 24), T, K.metal, [s * 0.03, 0.045, 0], [1.5708, s * 0.42, 0], [1, 1.05, 1]), P_(horn([[s * 0.03, 0.12, 0], [s * 0.02, 0.21, 0], [-s * 0.02, 0.27, 0]], 0.035, tip(0.1), 9), T, K.metal), ...(at > 0 ? [-1, 0, 1].map(i => P_(ball(0.014, 7, 5), T, K.metal, [s * (0.155 + (i ? -0.015 : 0)) * z, 0.045, i * 0.075])) : [])]; },
+  okcu: (s, at, C) => s < 0 ? [P_(half(0.115, 14), 0x4a2e22, K.leather, [s * 0.02, 0.02, 0], [0, 0, -s * 0.5], [1, 0.8, 1.05]), P_(torus(0.112, 0.008), GOLD, K.metal, [s * 0.02, 0.02, 0], [1.57, s * 0.5, 0])] : [],
+  buyucu: (s, at, C, A, T) => [P_(horn([[s * 0.02, 0.09, 0], [s * 0.12, 0.13, 0], [s * 0.2, 0.24, -0.01]], 0.06, tip(0.05), 12), shade(C, 0.75), K.cloth), P_(torus(0.052, 0.008, 6.2832, 14), T, K.metal, [s * 0.1, 0.12, 0], [0, 1.57, 0.5 * s])],
+  rahip: (s, at) => [P_(loft([[-0.12, 0.09, 0.095], [-0.02, 0.1, 0.105], [0.06, 0.07, 0.08]], 16, 0.02), 0xefe4cc, K.cloth), P_(loft([[-0.128, 0.093, 0.098], [-0.1, 0.092, 0.097]], 16, 0.02, false), GOLD, K.metal)],
+};
+const CL_HEAD = { // başlıksızken
+  savasci: C => [P_(loft([[0.21, 0.113, 0.135, 0, -0.01], [0.235, 0.112, 0.134, 0, -0.011]], 20), C, K.cloth), P_(ball(0.02, 8, 6), GOLD, K.metal, [0, 0.222, 0.125], [0, 0, 0], [1.4, 1, 0.5])],
+  okcu: C => [P_(loft([[0.02, 0.09, 0.104, 0, 0.018], [0.075, 0.1, 0.12, 0, 0.012], [0.1, 0.097, 0.122, 0, 0.01]], 18), C, K.cloth)],
+  buyucu: () => [], rahip: () => [P_(loft([[0.2, 0.113, 0.136, 0, -0.008], [0.225, 0.113, 0.136, 0, -0.01]], 20), GOLD, K.metal), gem(0xffe08a, 0.022, [0, 0.215, 0.13], [1, 1.4, 0.5])],
+};
+// Karakurt Boyu: kül mavisi deri, alt dişler, sivri kulak, savaş boyası
+const KURT_SKIN = 0x56806a, kurtFace = (S, C) => [...[-1, 1].flatMap(s => [P_(horn([[s * 0.03, 0.035, 0.1], [s * 0.042, 0.06, 0.125], [s * 0.044, 0.1, 0.128]], 0.0125, tip(0.1), 9), 0xf0e6cc, K.leather), P_(horn([[s * 0.09, 0.13, -0.01], [s * 0.15, 0.165, -0.04], [s * 0.2, 0.225, -0.075]], 0.028, tip(0.05), 10), S, K.skin, [0, 0, 0], [0, 0, 0], [1, 1, 1]), P_(box(0.012, 0.06, 0.012), C, K.cloth, [s * 0.052, 0.105, 0.1], [0, s * 0.5, s * 0.15]), P_(horn([[s * 0.012, 0.172, 0.118], [s * 0.045, 0.186, 0.114], [s * 0.078, 0.172, 0.085]], 0.013, mid, 8), S, K.skin)]), P_(ball(0.042, 9, 7), S, K.skin, [0, 0.012, 0.085], [0, 0, 0], [1.25, 0.75, 0.7])];
+
 // ---- insan ----
 function human(o) {
   const S = o.skin, C = o.cloth, L = 0x5a3e2c, DK = 0x2f211b, M = K.metal, st = o.helm ? 0x9aa0ac : 0;
   // Zırh parçası başına görünüm no: 0 deri, 1 zincir, 2 kemik, 3 sınır beyi, 4 bozkurt, 5 evren
   const lk = o.look || (o.helm ? { armor: 1, helm: 1, glove: 1, pants: 1, boots: 1 } : {}), at = lk.armor ?? -1, ht = lk.helm ?? -1, gt = lk.glove ?? -1, pt = lk.pants ?? -1, bt = lk.boots ?? -1;
   const col = i => o.helm ? st : ARMC[i], trimOf = i => i === 1 && o.helm ? GOLD : ARMT[i] || GOLD, glowOf = i => ARML[i] || EMBER;
-  const robe = !!o.robe, slim = o.hair && !o.beard && !o.robe && !o.quiver && at < 0, gob = !!o.ears, key = 'i' + JSON.stringify([gob, S, C, o.weapon, o.wtier, o.helm, o.hair, o.beard, at, ht, gt, pt, bt, robe, o.quiver, o.hood, slim]);
-  const g = new THREE.Group(), m = multi(), ms = multi(), u = { mats: [m, ms], meshes: [], leg: new THREE.Vector4(), wind: { value: 0 } }; g.rotation.order = 'YXZ'; ms.defines.SKIRT = 1; ms.userData.leg = { value: u.leg }; ms.userData.wind = u.wind; // wind: uçarken kumaş toplanır
+  const robe = !!o.robe, slim = o.hair && !o.beard && !o.robe && !o.quiver && at < 0, gob = !!o.ears, key = 'i' + JSON.stringify([gob, S, C, o.weapon, o.wtier, o.helm, o.hair, o.beard, at, ht, gt, pt, bt, robe, o.quiver, o.hood, slim, o.cl, o.kurt]);
+  const au = o.aura, gx = au ? { emissive: au.c, emissiveIntensity: au.k } : {}, g = new THREE.Group(), m = multi(gx), ms = multi(gx); if (au) m.defines.GLOWM = ms.defines.GLOWM = 1; const u = { mats: [m, ms], aura: au, meshes: [], leg: new THREE.Vector4(), wind: { value: 0 } }; g.rotation.order = 'YXZ'; ms.defines.SKIRT = 1; ms.userData.leg = { value: u.leg }; ms.userData.wind = u.wind; // wind: uçarken kumaş toplanır
   const bone = (name, parent, at, make, mt = m) => { const b = name === 'body' ? g : new THREE.Group(); if (b !== g) { b.position.set(...at); parent.add(b); } u.meshes.push(add(b, cached(key + name, make), mt)); u[name] = b; return b; };
 
   bone('body', null, null, () => {
@@ -55,6 +77,7 @@ function human(o) {
       if (at === 9) { for (const s of [-1, 1]) l.push(P_(horn([[s * 0.015, 1.06, 0.15], [s * 0.05, 1.2, 0.168], [s * 0.03, 1.3, 0.174]], 0.008, mid, 8), E, K.lit), P_(horn([[s * 0.04, 1.38, 0.165], [s * 0.1, 1.42, 0.14], [s * 0.17, 1.52, 0.09]], 0.024, tip(), 9), T, M)); }
       if (at === 5) for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) l.push(P_(cone(0.034, 0.075, 4), shade(A, 0.75 + (i + r) % 2 * 0.35), M, [(i - 2 + (r % 2) * 0.5) * 0.05, 1.12 + r * 0.055, 0.155 - Math.abs(i - 2) * 0.01], [2.9, 0, 0], [1, 1, 0.4]));
     }
+    if (o.cl) l.push(...CL_BODY[o.cl](at, C, at > 0 ? col(at) : 0x7a5236, at > 0 ? trimOf(at) : GOLD, at > 0 ? glowOf(at) : 0xffc060));
     if (o.weapon === 'bow' || o.quiver) { l.push(P_(cyl(0.062, 0.05, 0.5, 12), L, K.leather, [0.08, 1.27, -0.2], [0.1, 0, -0.4]), P_(torus(0.062, 0.01), GOLD, M, [0.175, 1.5, -0.225], [1.5, 0.4, 0])); for (let i = 0; i < 5; i++) l.push(P_(cyl(0.005, 0.005, 0.2, 4), 0x8a6238, K.wood, [0.2 + (i % 3) * 0.02, 1.56, -0.23 + (i % 2) * 0.03], [0, 0, -0.4]), P_(box(0.03, 0.1, 0.006), i % 2 ? 0xf3ead8 : 0xc8443a, K.cloth, [0.23 + (i % 3) * 0.02, 1.64, -0.23 + (i % 2) * 0.03], [0, i, -0.4])); }
     return l;
   });
@@ -78,6 +101,8 @@ function human(o) {
     l.push(P_(loft([[-0.015, 0.03, 0.03, 0, 0.055], [0.01, 0.06, 0.07, 0, 0.032], [0.06, 0.081, 0.098, 0, 0.012], [0.13, 0.093, 0.115], [0.2, 0.097, 0.121, 0, -0.004], [0.26, 0.088, 0.112, 0, -0.01], [0.305, 0.055, 0.072, 0, -0.014], [0.322, 0.015, 0.02, 0, -0.014]], 20), S, K.skin));
     l.push(P_(horn([[0, 0.165, 0.112], [0, 0.12, 0.135], [0, 0.092, 0.136], [0, 0.085, 0.108]], 0.017, t => 0.55 + 0.65 * Math.sin(t * 2.6), 10), S, K.skin), P_(ball(0.026, 9, 6), shade(S, 0.8), K.skin, [0, 0.056, 0.1], [0, 0, 0], [1.05, 0.32, 0.5]), P_(ball(0.03, 8, 6), S, K.skin, [0, 0.008, 0.082], [0, 0, 0], [1, 0.7, 0.7]));
     for (const s of [-1, 1]) l.push(P_(ball(0.0165, 9, 7), 0xf6f0e6, K.skin, [s * 0.036, 0.148, 0.1], [0, 0, 0], [1.15, 0.72, 0.8]), P_(ball(0.0085, 7, 5), 0x3a2416, K.skin, [s * 0.036, 0.148, 0.1125]), P_(horn([[s * 0.014, 0.172, 0.114], [s * 0.036, 0.179, 0.112], [s * 0.062, 0.17, 0.094]], 0.006, mid, 6), o.beard || o.hair || D, K.fur), P_(ball(0.022, 7, 6), S, K.skin, [s * 0.094, 0.135, -0.005], [0, 0, 0], [0.45, 1.2, 0.8]));
+    if (o.kurt) l.push(...kurtFace(S, C));
+    if (o.cl && ht < 0) l.push(...CL_HEAD[o.cl](C));
     if (o.hair) { // saç: tepe, ense, yanlar
       l.push(P_(loft([[0.17, 0.106, 0.105, 0, -0.03], [0.215, 0.108, 0.13, 0, -0.012], [0.27, 0.1, 0.128, 0, -0.013], [0.32, 0.067, 0.088, 0, -0.018], [0.34, 0.02, 0.03, 0, -0.02]], 20), hair, K.fur), P_(arcPlate(0.108, 0.1, 0.2, 1.35, 3.58, 14), hair, K.fur, [0, 0.13, -0.018], [0, 0, 0], [1, 1, 1.12]), P_(ball(0.09, 10, 8), hair, K.fur, [0, 0.12, -0.075], [0, 0, 0], [1, 1.25, 0.6]));
       for (let i = 0; i < 7; i++) l.push(P_(horn([[(i - 3) * 0.024, 0.3, 0.03], [(i - 3) * 0.032, 0.285, 0.105], [(i - 3) * 0.034, 0.215 + (i % 2) * 0.012, 0.122]], 0.02, tip(0.3), 8), hair, K.fur));
@@ -122,7 +147,7 @@ function human(o) {
         if (at === 8) for (let i = 0; i < 6; i++) l.push(P_(cone(0.04 - (i % 3) * 0.006, 0.34 - (i % 3) * 0.08, 5), i % 2 ? shade(A, 1.4) : 0xe6f6ff, M, [s * (0.04 + (i % 3) * 0.045), 0.17 - (i % 3) * 0.04, (i - 2.5) * 0.04], [(i - 2.5) * 0.16, 0, -s * (0.3 + (i % 3) * 0.35)], [1, 1, 0.7]));
         if (at === 9) { for (const [y, h] of [[0.12, 0.42], [0.05, 0.32], [-0.02, 0.24]]) l.push({ g: blade([[0, -0.05, 0.05, 0.012], [h * 0.4, -0.06, 0.035, 0.01], [h, -0.002, 0.002, 0.002]]), c: y > 0.1 ? T : A, k: M, p: [s * 0.05, y, -0.01], r: [0, 1.5708, -s * (1.0 - y * 4)] }); l.push(...skull(0.9, 0.03, E, 0x8a8090).map(e => ({ ...e, m: new THREE.Matrix4().makeRotationY(s * 1.57).setPosition(s * 0.12, 0.0, 0) }))); }
         if (at === 5) { for (let i = 0; i < 3; i++) l.push(P_(horn([[s * 0.05, 0.11 - i * 0.02, (i - 1) * 0.08], [s * 0.15, 0.17, (i - 1) * 0.11 - 0.02], [s * 0.2, 0.31 - i * 0.03, (i - 1) * 0.12 - 0.08]], 0.028, tip(), 12), 0xe6d8b4, K.leather)); l.push(gem(E, 0.032, [s * 0.145, 0.05, 0.03], [0.6, 1, 1])); }
-      } return l;
+      } if (o.cl) l.push(...CL_ARM[o.cl](s, at, C, at > 0 ? col(at) : 0x7a5236, at > 0 ? trimOf(at) : GOLD)); return l;
     });
     const fore = bone('fore' + N, arm, [0, -0.3, 0], () => {
       const l = [P_(loft([[-0.25, 0.033, 0.036], [-0.14, 0.045, 0.047], [-0.03, 0.05, 0.051], [0.03, 0.042, 0.045]], 14), robe || gob ? S : L, robe || gob ? K.skin : K.leather), P_(ball(0.045, 10, 8), S, K.skin, [0, -0.295, 0.008], [0, 0, 0], [0.72, 1.2, 0.95]), P_(horn([[s * -0.022, -0.265, 0.03], [s * -0.03, -0.3, 0.05], [s * -0.01, -0.33, 0.055]], 0.015, tip(0.6), 6), S, K.skin)];
@@ -186,9 +211,15 @@ function auraMat(c, k) {
   }));
 }
 // Silahın görünen parıltısı: { c renk, k güç, el element }
+// Reverse eşya kademe kademe parlar: +1 hafif, +5 orta, +11 belirgin, +21 göz alıcı
+const REB_AURA = [[21, 0xffe9a0, 1.3, 'holy'], [11, 0xff3a2a, 1.05, 'fire'], [5, 0xb04aff, 0.85, 'storm'], [1, 0x3affc8, 0.68, 'ice']];
 function auraOf(it) {
-  if (!it) return null; const el = elementOf(it), p = it.plus; if (el) return { c: ELEMENT[el].c, k: 0.62 + Math.max(0, p - 4) * 0.07, el };
+  if (!it) return null; const el = elementOf(it), p = it.plus, R = it.reb && REB_AURA.find(q => it.reb >= q[0]); if (el) return { c: ELEMENT[el].c, k: R ? R[2] + 0.15 : 0.62 + Math.max(0, p - 4) * 0.07, el, big: R && it.reb > 10 }; if (R) return { c: R[1], k: R[2], el: R[3], big: it.reb > 10 };
   return p >= 10 ? { c: 0xffc23a, k: 1.05, el: 'holy' } : p >= 9 ? { c: 0xff5a20, k: 0.9, el: 'fire' } : p === 8 ? { c: 0x9a6cff, k: 0.72, el: 'storm' } : p === 7 ? { c: 0x3f8cff, k: 0.6, el: 'ice' } : null;
+}
+// Zırhın parıltısı: en az üç parça +7 olunca başlar, beş parçanın en düşüğü yükseldikçe güçlenir
+function bodyAura(eq) {
+  const l = DEF_SLOTS.map(s => eq[s]).filter(i => i && i.plus >= 7).sort((a, b) => (b.reb || 0) - (a.reb || 0) || b.plus - a.plus); if (l.length < 3) return null; const a = auraOf({ ...l[2], slot: 'x' }); return { c: a.c, k: (0.1 + a.k * 0.24) * (l.length / 5), full: l.length === 5 && a.k > 0.85 };
 }
 function weaponFor(it, kind) {
   const g = new THREE.Group(), el = elementOf(it), au = auraOf(it), tier = it ? it.tier : 0, parts = () => el ? UNIQUE_PARTS[kind](ELEMENT[el].c, EL_DARK[el]) : weaponParts(kind, tier), geo = cached((el ? 'wU' + kind + el : 'w' + kind + tier) + (kind === 'bow' ? 'g' : ''), () => parts().filter(e => !e.str));
@@ -201,7 +232,8 @@ function weaponFor(it, kind) {
 const strOf = {};
 // Silahtan çıkan kıvılcım, buz, zehir damlası
 const fxP = new V3(); let fxAcc = 0;
-function weaponFx(dt, g, big) {
+function weaponFx(dt, g, big, body) {
+  if (body && body.full && rnd() < dt * 9) { const a = rand(0, 6.28), q = body.at; emit(q.x + Math.cos(a) * 0.45, q.y + rand(0.1, 1.2), q.z + Math.sin(a) * 0.45, 0, rand(0.4, 0.9), 0, rnd() < 0.3 ? 0xffffff : body.c, { life: rand(0.6, 1.1), size: rand(0.05, 0.11), end: 0.2, a: 0.8 }); }
   const au = g && g.userData.au; if (!au) return; fxAcc += dt * (10 + au.k * 22); if (fxAcc < 1) return; g.updateWorldMatrix(true, false);
   for (; fxAcc >= 1; fxAcc--) {
     const bow = g.userData.kind === 'bow'; fxP.set(bow ? rand(0.05, 0.36) : rand(-0.05, 0.05), bow ? rand(-0.8, 0.8) : g.userData.kind === 'sword' ? rand(0.3, 1.45) : rand(0.75, 1.45), rand(-0.02, 0.02)).applyMatrix4(g.matrixWorld); const z = big ? 1 : 0.42, r = () => rand(-0.15, 0.15) * z, e = au.el;

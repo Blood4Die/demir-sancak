@@ -10,7 +10,7 @@ const third = () => pl.camD > 0.6;
 // ---- üçüncü şahıs gövde ----
 function heroModel(c, nation, eq) { // kendi karakterimiz ve odadaki oyuncular
   const T = s => lookOf(eq[s]), bare = T('helm') < 0 && c !== 'buyucu', look = {}; for (const s of DEF_SLOTS) look[s] = T(s);
-  const g = humanoid({ skin: 0xc99a74, cloth: NATIONS[nation].color, look, hair: bare ? { savasci: 0x33211a, okcu: 0x6b4226, rahip: 0x8a7a68 }[c] : undefined, beard: bare || T('helm') === 0 ? { savasci: 0x33211a, rahip: 0x8a7a68 }[c] : undefined, robe: c === 'buyucu' || c === 'rahip', quiver: c === 'okcu', hood: c === 'buyucu' && T('helm') < 0 });
+  const g = humanoid({ skin: nation === 'karakurt' ? KURT_SKIN : 0xc99a74, kurt: nation === 'karakurt', cl: c, aura: bodyAura(eq), cloth: NATIONS[nation].color, look, hair: bare ? { savasci: 0x33211a, okcu: 0x6b4226, rahip: 0x8a7a68 }[c] : undefined, beard: bare || T('helm') === 0 ? { savasci: 0x33211a, rahip: 0x8a7a68 }[c] : undefined, robe: c === 'buyucu' || c === 'rahip', quiver: c === 'okcu', hood: c === 'buyucu' && T('helm') < 0 });
   const kind = CLASSES[c].weapon, w = weaponFor(eq.weapon, kind), u = g.userData; u.weapon = w;
   if (kind === 'bow') { GRIP_BOW.decompose(w.position, w.quaternion, w.scale); u.foreL.add(w); } else { w.position.set(0, -0.3, 0.02); w.rotation.x = kind === 'staff' ? 1.15 : 1.45; u.foreR.add(w); } return g;
 }
@@ -39,7 +39,7 @@ function animHero(dt, speed) {
   if (air) { L -= 0.5; Rz += 0.15; Lz -= 0.35; }
   const f = Math.min(1, dt * 26), set = (b, x, y, z) => { b.rotation.x = lerp(b.rotation.x, x, f); b.rotation.y = lerp(b.rotation.y, y, f); b.rotation.z = lerp(b.rotation.z, z, f); };
   set(u.armL, L, 0, Lz); set(u.armR, R, Ry, Rz); set(u.legL, air ? 0.5 : sw, 0, -0.055); set(u.legR, air ? -0.65 : -sw, 0, 0.055); set(u.head, clamp(-pl.pitch * 0.6, -0.6, 0.6), -pl.hyaw * 0.7 - twist * 0.7, 0); bend(u, pl.onGround ? speed : 0, dt, pl.walk);
-  if (kind === 'bow' && (act || firing)) { u.foreL.rotation.x = -0.06; u.foreR.rotation.x = -1.75 + pl.swing * 0.7; } else if (act && kind !== 'staff') u.foreR.rotation.x = lerp(-0.9, -0.12, clamp(k * 2.2, 0, 1)); weaponFx(dt, u.weapon, true);
+  if (kind === 'bow' && (act || firing)) { u.foreL.rotation.x = -0.06; u.foreR.rotation.x = -1.75 + pl.swing * 0.7; } else if (act && kind !== 'staff') u.foreR.rotation.x = lerp(-0.9, -0.12, clamp(k * 2.2, 0, 1)); if (u.aura) u.aura.at = hero.position; weaponFx(dt, u.weapon, true, u.aura);
   hero.rotation.set(lean, pl.yaw + Math.PI + pl.hyaw + twist, 0); hero.position.set(pl.pos.x, pl.sy + Math.abs(Math.cos(pl.walk)) * 0.055 * pl.run, pl.pos.z);
   u.slash.visible = !!cls().melee && k > 0.3 && k < 0.8; if (u.slash.visible) { const q = (k - 0.3) / 0.5; slash.material.opacity = Math.sin(q * Math.PI) * 0.5; if (pl.combo % 2) u.slash.rotation.set(-1.5, 0, -0.9 + q * 1.7); else u.slash.rotation.set(-0.35, 1.45, 1.1 - q * 1.6, 'YXZ'); }
 }
@@ -48,7 +48,7 @@ function animHero(dt, speed) {
 const hand = new THREE.Group(); camera.add(hand); hand.visible = false;
 function refreshHand() {
   while (hand.children.length) hand.remove(hand.children[0]);
-  const w = P.eq.weapon, kind = cls().weapon, g = weaponFor(w, kind), au = g.userData.au, N = NATIONS[P.nation].color, gt = Math.max(0, lookOf(P.eq.glove)), SK = gt ? shade(ARMC[gt], 0.85) : 0xb98662, KS = gt ? K.metal : K.skin, L = 0x5a3e2c;
+  const w = P.eq.weapon, kind = cls().weapon, g = weaponFor(w, kind), au = g.userData.au, N = NATIONS[P.nation].color, gt = Math.max(0, lookOf(P.eq.glove)), SK = gt ? shade(ARMC[gt], 0.85) : P.nation === 'karakurt' ? shade(KURT_SKIN, 0.95) : 0xb98662, KS = gt ? K.metal : K.skin, L = 0x5a3e2c;
   const arm = new THREE.Group(), l = [P_(ball(0.056, 9, 7), SK, KS, [0.026, -0.005, 0.03], [0, 0, 0], [0.8, 1, 0.95])];
   for (let i = 0; i < 4; i++) { const y = 0.042 - i * 0.028; l.push(P_(tube([[0.05, y, 0.02], [0.045, y, -0.034], [0.0, y, -0.047], [-0.036, y - 0.003, -0.02], [-0.03, y - 0.004, 0.016]], 0.0145, 10), SK, KS)); if (gt) l.push(P_(ball(0.019, 7, 5), ARMC[gt], K.metal, [0.045, y, -0.036])); }
   l.push(P_(tube([[0.03, 0.03, 0.05], [-0.015, 0.05, 0.04], [-0.04, 0.055, 0.005]], 0.016, 8), SK, KS));
@@ -150,6 +150,6 @@ function drawIcon(key, make, W, bow) {
 }
 const itemIcon = (kind, look = 0) => drawIcon('g' + kind + look, () => { const i = new THREE.Group(); add(i, cached('g' + kind + look, () => gearParts(kind, look)), iconMat.m || (iconMat.m = multi())); return i; });
 function iconOf(it) {
-  if (it.slot !== 'weapon') return itemIcon(it.kind, lookOf(it)); const lv = it.plus < 7 ? 0 : Math.min(10, it.plus);
+  if (it.slot === 'mat') return itemIcon(it.kind === 'logos' ? 'scroll' : it.kind); if (it.slot !== 'weapon') return itemIcon(it.kind, lookOf(it)); const lv = it.plus < 7 ? 0 : it.reb ? 'r' + REB_AURA.find(q => it.reb >= q[0])[0] : Math.min(10, it.plus);
   return drawIcon(['w', it.kind, it.tier, elementOf(it), lv, it.rar > 1].join('-'), () => weaponFor(it, it.kind), true, it.kind === 'bow');
 }
