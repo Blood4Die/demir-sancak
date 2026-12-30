@@ -20,7 +20,7 @@ button:hover:not(:disabled){border-color:var(--gold)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 button.main{background:var(--gold);border-color:var(--gold);color:#2a1216}
-.good{color:#a6dd7c}.bad{color:#ff8a76}.gold{color:var(--gold)}.dim{color:var(--dim)}.r0{color:#cfc6b8}.r1{color:#62b8f0}.r2{color:#f5b83a}.r3{color:#d58bff}
+.good{color:#a6dd7c}.bad{color:#ff8a76}.gold{color:var(--gold)}.dim{color:var(--dim)}.r0{color:#cfc6b8}.r1{color:#62b8f0}.r2{color:#c99bff}.r3{color:#ffcb3d}
 
 /* menü */
 .screen{position:fixed;inset:0;display:none;overflow:auto}
@@ -142,6 +142,22 @@ svg path{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke
 #pbody input.gin{width:150px;height:40px;font:700 17px "Alegreya Sans",sans-serif;color:var(--ink);background:#1c0b0e;border:1px solid #6b3a38;border-radius:3px;padding:6px 10px;user-select:text}.tside{border:1px solid #5a4426;border-radius:3px;padding:6px 10px}.tside.lk{border-color:#6fc24a;background:#1a2414}.grid.wide{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}.zlist{max-height:calc(100vh - 330px);overflow:auto;padding-right:6px}
 .chips{margin:4px 0}
 
+/* örs, kaos çarkı, tezgâh */
+.bagg{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}.bagg .sellc{font-size:13px}.shopd{margin-top:12px;min-height:150px}.shopd .row{margin:10px 0 0}#panel.p-arms>div,#panel.p-armor>div,#panel.p-jewel>div,#panel.p-scroll>div,#panel.p-smith>div,#panel.p-kaos>div,#panel.p-market>div{width:min(960px,100%)}
+.mats{display:flex;flex-wrap:wrap;gap:4px}.mats .item{width:40px;flex:none}.mats .item b{font-size:13px}
+.anvil{position:relative;display:grid;align-content:start;justify-items:center;gap:12px;padding:16px 12px 14px;border:1px solid #5a4426;border-radius:3px;background:radial-gradient(ellipse at 50% 30%,#5a2f22,#140c0c 72%);overflow:hidden}
+.anvil .big{width:92px}.anvil .big .item{width:92px}.anvil .hole{width:92px;aspect-ratio:1;border:2px dashed #8a6a3a;border-radius:3px;display:grid;place-items:center;font-size:14px;color:var(--dim);text-align:center;padding:6px}
+.anrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.anslot{width:64px;text-align:center;font-size:13px;line-height:1.15}.anslot .item{width:52px;margin:0 auto 3px;display:block}.anslot.on .item{outline:2px solid var(--gold)}.anslot.no{opacity:.45}
+.anvil.beat .big{animation:beat .42s 3}.anvil.beat::after{content:"";position:absolute;left:50%;top:58px;width:120px;height:120px;margin:-60px;background:radial-gradient(circle,#ffd27a,#ff7a2a55 40%,transparent 70%);animation:spark .42s 3;pointer-events:none}
+@keyframes beat{0%{transform:translateY(-7px) rotate(-2deg)}45%{transform:translateY(5px) scale(1.06,.92)}100%{transform:none}}@keyframes spark{0%,30%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.4)}}
+.anvil.win{box-shadow:inset 0 0 60px #ffd05a}.anvil.win .big{animation:pop .6s}.anvil.lose{box-shadow:inset 0 0 60px #c0201c}@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:none}}
+.anmsg{font-size:21px;font-weight:800;min-height:30px;text-align:center}.reel{position:relative;width:100%;height:84px;overflow:hidden;border:1px solid #6a4a8a;border-radius:3px;background:#120818}.reel>div{display:flex;gap:6px;position:absolute;left:50%;top:9px}.reel .item{width:64px;flex:none}.reel::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:70px;margin-left:-35px;border:2px solid var(--gold);border-top:0;border-bottom:0;pointer-events:none}
+.jset{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 8px;min-height:0;border-width:1px;background:#241614}.jset .item{width:42px;flex:none}.jset.on{border-color:var(--gold);background:#3a261a}.jset span{flex:1}.jset em{font-style:normal;font-weight:800}
+.plate.stall{padding:5px 8px;background:#2a1a10e8;border:1px solid var(--gold);border-radius:4px;color:var(--gold);z-index:2}.plate.stall div{display:flex;gap:3px;justify-content:center;margin-top:3px}.plate.stall img{width:30px;height:30px;background:#140c0c;border:1px solid #6a4a2a}.pm small{display:block;font-size:13px;color:var(--dim);line-height:1.1}#party>small{font-size:14px}
+.stallg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stallg .sellc{display:grid;gap:3px;border:1px solid #5a4426;border-radius:3px;padding:6px;align-content:start}.stallg .item{width:64px;margin:0 auto}.stallg button:not(.item){min-height:32px;padding:3px 8px;font-size:15px}
+#pbody input.sin{width:100%;height:40px;font:700 17px "Alegreya Sans",sans-serif;color:var(--ink);background:#1c0b0e;border:1px solid #6b3a38;border-radius:3px;padding:6px 10px;user-select:text}#pbody select{height:40px;font:700 16px "Alegreya Sans",sans-serif;color:var(--ink);background:#1c0b0e;border:1px solid #6b3a38;border-radius:3px;padding:4px 8px}.wform{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;max-width:420px}.wform label{min-height:0!important}
+@media(max-width:560px){.stallg{grid-template-columns:repeat(2,1fr)}}
+
 /* çevrimiçi */
 .acc{border:1px solid #6b3a38;border-radius:4px;padding:14px;background:#1c0b0e99}.acc>div{display:grid;gap:10px}.acc p{line-height:1.3}#amsg:empty{display:none}#amsg{margin-top:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #chans{display:grid;grid-template-columns:1fr 1fr;gap:8px}#chans button{display:grid;gap:2px;text-align:left;padding:8px 12px}#chans span{font-size:15px;font-weight:500;color:var(--dim)}#chans button.on{border-color:var(--gold);background:#5a2a26}#chans button.on span{color:var(--ink)}
@@ -159,7 +175,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 .inv{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:18px}@media(max-width:760px){.inv{grid-template-columns:minmax(0,1fr)}}
 .left,.bag{display:grid;gap:8px;align-content:start}
 .doll{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:stretch}.doll>div{display:grid;gap:6px;align-content:space-between}
-.doll canvas{width:100%;height:276px;object-fit:contain;background:radial-gradient(ellipse at 50% 42%,#6a5242,#140c0c 72%);border:1px solid #5a4426;border-radius:3px;cursor:grab;touch-action:none}
+.doll canvas{width:100%;height:342px;object-fit:contain;background:radial-gradient(ellipse at 50% 42%,#6a5242,#140c0c 72%);border:1px solid #5a4426;border-radius:3px;cursor:grab;touch-action:none}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;font-size:16px}
 .fact{display:flex;gap:8px;justify-content:space-between;margin:0!important}.fact span{color:var(--dim)}.fact em{font-style:normal;color:#a6dd7c;font-weight:700}
 .chips{display:flex;gap:4px;flex-wrap:wrap}.chips button,.tools button,.zb button{min-height:30px;padding:3px 10px;font-size:15px;border-width:1px}.chips button.on{background:#5a3a26;border-color:var(--gold)}
@@ -192,10 +208,10 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 @media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-content:start}
 .item{position:relative;aspect-ratio:1;padding:0;min-height:0;border:1px solid #5a4426;border-radius:3px;background:linear-gradient(#0d0707,#241816);touch-action:none;overflow:hidden}
-.item.r1{border-color:#4b8fc0;background:radial-gradient(circle at 50% 60%,#1c4468,#0d0a0d 85%)}.item.r2{border-color:#d09a2c;background:radial-gradient(circle at 50% 60%,#6a4614,#120a08 85%)}.item.r3{border-color:#c77dff;background:radial-gradient(circle at 50% 60%,#5c2a86,#120818 85%);box-shadow:inset 0 0 10px #b05cff}
+.item.r1{border-color:#4b8fc0;background:radial-gradient(circle at 50% 60%,#1c4468,#0d0a0d 85%)}.item.r2{border-color:#a86ae0;background:radial-gradient(circle at 50% 60%,#4c2472,#120818 85%)}.item.r3{border-color:#ffc02e;background:radial-gradient(circle at 50% 60%,#7a5210,#140c06 85%);box-shadow:inset 0 0 10px #ffb020}
 .item.r3::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#0000 42%,#fff5 50%,#0000 58%) 0 0/260% 100%;animation:shine 3.2s infinite;pointer-events:none}@keyframes shine{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
 .item.sel{border-color:#fff3d6;box-shadow:inset 0 0 0 1px #fff3d6}
-.item.glow{box-shadow:inset 0 0 12px #3f86ff}.item.hot{box-shadow:inset 0 0 12px #ff6a2a}
+.item.glow{box-shadow:inset 0 0 12px #3f86ff}.item.hot{box-shadow:inset 0 0 12px #ff6a2a}.item.reb{box-shadow:inset 0 0 14px #2affc0;border-color:#5cf0c0}.item.reb b{color:#8affdc}.item.worn{outline:1px dashed #ff6a52;outline-offset:-3px}
 .item.low img{filter:grayscale(.7) brightness(.6)}
 .item img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain}
 .item b{position:absolute;right:4px;bottom:0;font-size:15px;color:var(--ink);text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -211,7 +227,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 .upmsg{font-size:22px;font-weight:800;margin-bottom:8px}
 #pbody label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 #pbody input{width:20px;height:20px;accent-color:var(--gold)}
-#pbody .main{margin-top:8px}.tabs .main{margin-top:0!important}
+#pbody .main{margin-top:8px}.tabs .main,#pbody .buy .main,#pbody .row .main,#pbody .mkr .main{margin-top:0!important}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--bg);text-align:center;font-size:20px;z-index:9}
 @media(prefers-reduced-motion:reduce){.item.r3::after{animation:none}#banner.on{animation-timing-function:step-end}}
 </style>
@@ -260,7 +276,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 
 <div id="pause" class="screen center"><div>
   <h2 id="pausetitle">Duraklatıldı</h2><p id="pausenote" class="dim" hidden>Çevrimiçisin, dünya akmaya devam ediyor. Güvende beklemek için kasabaya dön.</p>
-  <div class="keys"><b>W A S D</b><span>Yürü (Shift ile koş)</span><b>Boşluk</b><span>Zıpla (kanadın varsa havada çırp, basılı tutup süzül)</span><b>Sol tık</b><span>Vur, basılı tut: seri vur</span><b>1 – 8</b><span>Skill bar (F1 F2 F3 sayfa)</span><b>Q</b><span>Savuştur (yön tuşuyla birlikte)</span><b>Z</b><span>En yakın düşmanı seç, sıradakine geç</span><b>R</b><span>Seçili hedefe otomatik saldır</span><b>V</b><span>Üçüncü şahıs kamera (tekerlek: uzaklık)</span><b>E</b><span>Kasabalıyla konuş</span><b>I</b><span>Envanter</span><b>K</b><span>Yetenekler</span><b>C</b><span>Karakter ve stat puanı</span><b>J</b><span>Başarımlar ve unvanlar</span><b>M</b><span>Dünya haritası</span><b>G</b><span>Görev defteri</span><b>H</b><span>Canavar defteri: kimden ne düşer</span><b>N</b><span>Sesi aç, kapat</span><b class="onk" hidden>Enter</b><span class="onk" hidden>Sohbet</span><b class="onk" hidden>O</b><span class="onk" hidden>Oyuncular ve parti</span><b class="onk" hidden>L</b><span class="onk" hidden>Sıralama</span><b class="onk" hidden>B</b><span class="onk" hidden>Süren savaşa katıl</span><b class="onk" hidden>T</b><span class="onk" hidden>Takas isteğini kabul et</span></div>
+  <div class="keys"><b>W A S D</b><span>Yürü (Shift ile koş)</span><b>Boşluk</b><span>Zıpla (kanadın varsa havada çırp, basılı tutup süzül)</span><b>Sol tık</b><span>Vur, basılı tut: seri vur</span><b>1 – 8</b><span>Skill bar (F1 F2 F3 sayfa)</span><b>Q</b><span>Savuştur (yön tuşuyla birlikte)</span><b>Z</b><span>En yakın düşmanı seç, sıradakine geç</span><b>R</b><span>Seçili hedefe otomatik saldır</span><b>V</b><span>Üçüncü şahıs kamera (tekerlek: uzaklık)</span><b>E</b><span>Kasabalıyla konuş, oyuncu tezgâhına bak</span><b>I</b><span>Envanter</span><b>K</b><span>Yetenekler</span><b>C</b><span>Karakter ve stat puanı</span><b>J</b><span>Başarımlar ve unvanlar</span><b>M</b><span>Dünya haritası</span><b>G</b><span>Görev defteri</span><b>H</b><span>Canavar defteri: kimden ne düşer</span><b>N</b><span>Sesi aç, kapat</span><b class="onk" hidden>Enter</b><span class="onk" hidden>Sohbet</span><b class="onk" hidden>O</b><span class="onk" hidden>Oyuncular ve parti</span><b class="onk" hidden>L</b><span class="onk" hidden>Sıralama</span><b class="onk" hidden>B</b><span class="onk" hidden>Süren savaşa katıl</span><b class="onk" hidden>T</b><span class="onk" hidden>Takas isteğini kabul et</span></div>
   <div class="row"><button id="resume" class="main">Oyuna dön</button><button id="gfx"></button><button id="snd"></button><button id="fpsb">FPS: Kapalı</button><button id="tomenu">Kaydet ve menüye çık</button></div>
 </div></div>
 <div id="dead" class="screen center"><div><h2>Öldün</h2><p id="deadinfo"></p><button id="revive" class="main">Kasabada doğ</button></div></div>
@@ -276,11 +292,11 @@ addEventListener('error', e => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=5"></script>
-<script src="js/gfx.js?v=5"></script><script src="js/world.js?v=5"></script><script src="js/models.js?v=5"></script><script src="js/gear.js?v=5"></script><script src="js/forge.js?v=5"></script>
-<script src="js/entities.js?v=5"></script>
-<script src="js/game.js?v=5"></script><script src="js/hero.js?v=5"></script><script src="js/dragon.js?v=5"></script><script src="js/war.js?v=5"></script><script src="js/vfx.js?v=5"></script>
-<script src="js/map.js?v=5"></script><script src="js/ui.js?v=5"></script><script src="js/town.js?v=5"></script>
-<script src="js/net.js?v=5"></script><script src="js/coop.js?v=5"></script><script src="js/trade.js?v=5"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/gfx.js?v=6"></script><script src="js/world.js?v=6"></script><script src="js/models.js?v=6"></script><script src="js/gear.js?v=6"></script><script src="js/forge.js?v=6"></script>
+<script src="js/entities.js?v=6"></script>
+<script src="js/game.js?v=6"></script><script src="js/hero.js?v=6"></script><script src="js/dragon.js?v=6"></script><script src="js/war.js?v=6"></script><script src="js/vfx.js?v=6"></script>
+<script src="js/map.js?v=6"></script><script src="js/ui.js?v=6"></script><script src="js/town.js?v=6"></script><script src="js/anvil.js?v=6"></script>
+<script src="js/net.js?v=6"></script><script src="js/coop.js?v=6"></script><script src="js/trade.js?v=6"></script><script src="js/pazar.js?v=6"></script>
 </body>
 </html>

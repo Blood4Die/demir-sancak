@@ -199,6 +199,52 @@
           ".validate": false
         }
       }
+    },
+    "want": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "t",
+        "u",
+        "s"
+      ],
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('u').val() === auth.uid && !newData.child('s').exists() && !newData.child('f').exists()) || (data.exists() && !newData.exists() && ((data.child('u').val() === auth.uid && !data.child('s').exists()) || (data.child('g').exists() && data.child('c').exists() && (data.child('u').val() === auth.uid || data.child('s').val() === auth.uid)))))",
+        ".validate": "newData.hasChildren(['u', 'n', 'w', 'p', 't'])",
+        "u": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "w": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "p": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999999"
+        },
+        "t": {
+          ".validate": "newData.val() === now || newData.val() === data.val()"
+        },
+        "s": {
+          ".write": "auth != null && !data.exists() && data.parent().exists() && data.parent().child('u').val() !== auth.uid && newData.val() === auth.uid && newData.parent().child('f').exists()",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "f": {
+          ".write": "auth != null && !data.exists() && data.parent().exists() && !data.parent().child('s').exists() && newData.exists() && newData.parent().child('s').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 400"
+        },
+        "c": {
+          ".write": "auth != null && data.parent().exists() && data.parent().child('s').val() === auth.uid && newData.val() === true",
+          ".validate": "newData.val() === true"
+        },
+        "g": {
+          ".write": "auth != null && data.parent().child('s').exists() && data.parent().child('u').val() === auth.uid && newData.val() === true",
+          ".validate": "newData.val() === true"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
