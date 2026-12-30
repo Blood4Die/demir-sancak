@@ -129,6 +129,7 @@ svg path{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke
 
 /* çevrimiçi */
 .acc{border:1px solid #6b3a38;border-radius:4px;padding:14px;background:#1c0b0e99}.acc>div{display:grid;gap:10px}.acc p{line-height:1.3}#amsg:empty{display:none}#amsg{margin-top:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#chans{display:grid;grid-template-columns:1fr 1fr;gap:8px}#chans button{display:grid;gap:2px;text-align:left;padding:8px 12px}#chans span{font-size:15px;font-weight:500;color:var(--dim)}#chans button.on{border-color:var(--gold);background:#5a2a26}#chans button.on span{color:var(--ink)}
 button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;color:var(--gold);text-decoration:underline;justify-self:start}
 #roomtag{font-size:15px;color:#7fd8ff}#party{position:absolute;left:14px;top:158px;display:grid;gap:6px;width:170px}.pm{background:var(--plate);border:1px solid var(--edge);border-radius:3px;padding:3px 8px 6px}.pm strong{font-size:15px}.pm .bar{height:8px}
 #say{position:absolute;left:18px;bottom:104px;width:min(380px,60vw);pointer-events:auto;font:500 17px "Alegreya Sans",sans-serif;color:var(--ink);background:#1c0b0ef0;border:1px solid var(--gold);border-radius:3px;padding:8px 10px;user-select:text;z-index:3}
@@ -231,7 +232,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
         <label>E-posta<input id="mail" type="email" maxlength="80" autocomplete="email"></label><label>Şifre<input id="pass" type="password" maxlength="64" autocomplete="current-password"></label>
         <div class="two"><button type="button" id="blogin" class="main">Giriş yap</button><button type="button" id="bsign">Hesap aç</button></div><button type="button" id="bforgot" class="link">Şifremi unuttum</button></div>
       <div id="ain" hidden><p>Hesap: <strong id="amail"></strong> <button type="button" id="bout" class="link">Çıkış yap</button></p>
-        <label>Oda kodu<input id="code" maxlength="24" placeholder="Boş bırakırsan açık odaya girersin" autocomplete="off"></label><button type="button" id="bmove" hidden>Bu cihazdaki karakteri hesabıma taşı</button></div>
+        <p>Sunucu: <strong class="gold">Sancak</strong></p><div id="chans"></div><button type="button" id="bmove" hidden>Bu cihazdaki karakteri hesabıma taşı</button></div>
       <p id="amsg" class="bad" role="status"></p>
     </div>
     <div id="nations"></div>
@@ -260,11 +261,11 @@ addEventListener('error', e => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/gfx.js?v=3"></script><script src="js/world.js?v=3"></script><script src="js/models.js?v=3"></script><script src="js/gear.js?v=3"></script>
-<script src="js/entities.js?v=3"></script>
-<script src="js/game.js?v=3"></script><script src="js/hero.js?v=3"></script><script src="js/dragon.js?v=3"></script><script src="js/war.js?v=3"></script><script src="js/vfx.js?v=3"></script>
-<script src="js/map.js?v=3"></script><script src="js/ui.js?v=3"></script>
-<script src="js/net.js?v=3"></script><script src="js/coop.js?v=3"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/gfx.js?v=4"></script><script src="js/world.js?v=4"></script><script src="js/models.js?v=4"></script><script src="js/gear.js?v=4"></script>
+<script src="js/entities.js?v=4"></script>
+<script src="js/game.js?v=4"></script><script src="js/hero.js?v=4"></script><script src="js/dragon.js?v=4"></script><script src="js/war.js?v=4"></script><script src="js/vfx.js?v=4"></script>
+<script src="js/map.js?v=4"></script><script src="js/ui.js?v=4"></script>
+<script src="js/net.js?v=4"></script><script src="js/coop.js?v=4"></script>
 </body>
 </html>
