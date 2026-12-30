@@ -30,7 +30,7 @@ button.main{background:var(--gold);border-color:var(--gold);color:#2a1216}
 #menu h1{font-size:clamp(56px,9vw,92px);color:var(--ink)}
 #menu .lead{font-size:19px;color:var(--ink)}
 #nations{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#nations button.on{background:var(--c);border-color:var(--c);color:#1c0b0e}
+#nations button{display:grid;gap:1px;text-align:left;padding:10px 14px}#nations strong{font-size:21px}#nations small{font-size:15px;font-weight:500}#nations button.on{background:var(--c);border-color:var(--c);color:#1c0b0e}
 #classes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #classes button{text-align:left;display:grid;gap:4px;align-content:start;padding:12px}
 #classes strong{font-size:20px}
@@ -167,6 +167,9 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 #log .say{color:#9fe0ff}.plate.er span{color:var(--n)}.plate.er small{color:#e8d9c2}.plate.er.dost i b{background:#6fc24a}
 .chatlog{display:grid;gap:3px;min-height:120px;align-content:end;margin-bottom:8px;overflow-wrap:anywhere;user-select:text}#pbody input.sayin{width:100%;height:42px;font:500 17px "Alegreya Sans",sans-serif;color:var(--ink);background:#1c0b0e;border:1px solid #6b3a38;border-radius:3px;padding:8px 10px;user-select:text}
 
+#gecis{position:fixed;inset:0;z-index:30;display:grid;place-content:center;text-align:center;gap:10px;background:radial-gradient(circle at 50% 50%,#4a2a5a,#140a14 70%)}#gecis h2{font-size:clamp(56px,9vw,96px);color:var(--gold)}#gecis p{font-size:20px}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.mapc{border:1px solid #5a4426;border-radius:3px;padding:12px 14px;display:grid;gap:5px;align-content:start;border-left:5px solid var(--c)}.mapc.on{background:#3a261a}.mapc h3{font-size:24px}.mapc button{justify-self:start;margin-top:4px}
+
 /* paneller */
 #panel{place-items:center;background:#1c0b0e99;padding:12px}
 #panel>div{width:min(860px,100%);max-height:calc(100vh - 24px);display:grid;grid-template-rows:auto minmax(0,1fr);background:linear-gradient(#2e2220,#170f10);border:1px solid var(--edge);box-shadow:inset 0 0 0 2px #0d0808,inset 0 0 0 3px #5a4426,0 6px 24px #000a;border-radius:4px}
@@ -233,6 +236,8 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 </style>
 </head>
 <body data-mode="load">
+<div id="gecis" hidden><h2></h2><p>Geçit açılıyor…</p></div>
+<script>if(/[?&]gir=/.test(location.search)){const g=document.getElementById("gecis"),m={maradon:"Maradon",elmorya:"Elmorya",luferan:"Luferan",cephe:"Kızıl Cephe"}[new URLSearchParams(location.search).get("harita")]||"";g.hidden=false;g.firstChild.textContent=m}</script>
 <canvas id="view"></canvas>
 
 <div id="hud">
@@ -256,7 +261,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 <div id="menu" class="screen">
   <form onsubmit="return false">
     <h1>Demir Sancak</h1>
-    <p class="lead">Tarafını seç, kılıcını kap, sınıra yürü. İster kendi gözünden, ister omzunun üstünden.</p>
+    <p class="lead">İnsan ya da ork, ırkını seç ve Maradon’dan yola çık. İster kendi gözünden, ister omzunun üstünden.</p>
     <p class="touch">Bu sürüm klavye ve fare ister.</p>
     <div id="online" class="acc" hidden>
       <div id="alog"><p>Hesabınla girersen arkadaşlarınla oynarsın, karakterin de her bilgisayarda seni bekler.</p>
@@ -276,7 +281,7 @@ button.link{background:none;border:0;padding:2px 0;min-height:0;font-size:16px;c
 
 <div id="pause" class="screen center"><div>
   <h2 id="pausetitle">Duraklatıldı</h2><p id="pausenote" class="dim" hidden>Çevrimiçisin, dünya akmaya devam ediyor. Güvende beklemek için kasabaya dön.</p>
-  <div class="keys"><b>W A S D</b><span>Yürü (Shift ile koş)</span><b>Boşluk</b><span>Zıpla (kanadın varsa havada çırp, basılı tutup süzül)</span><b>Sol tık</b><span>Vur, basılı tut: seri vur</span><b>1 – 8</b><span>Skill bar (F1 F2 F3 sayfa)</span><b>Q</b><span>Savuştur (yön tuşuyla birlikte)</span><b>Z</b><span>En yakın düşmanı seç, sıradakine geç</span><b>R</b><span>Seçili hedefe otomatik saldır</span><b>V</b><span>Üçüncü şahıs kamera (tekerlek: uzaklık)</span><b>E</b><span>Kasabalıyla konuş, oyuncu tezgâhına bak</span><b>I</b><span>Envanter</span><b>K</b><span>Yetenekler</span><b>C</b><span>Karakter ve stat puanı</span><b>J</b><span>Başarımlar ve unvanlar</span><b>M</b><span>Dünya haritası</span><b>G</b><span>Görev defteri</span><b>H</b><span>Canavar defteri: kimden ne düşer</span><b>N</b><span>Sesi aç, kapat</span><b class="onk" hidden>Enter</b><span class="onk" hidden>Sohbet</span><b class="onk" hidden>O</b><span class="onk" hidden>Oyuncular ve parti</span><b class="onk" hidden>L</b><span class="onk" hidden>Sıralama</span><b class="onk" hidden>B</b><span class="onk" hidden>Süren savaşa katıl</span><b class="onk" hidden>T</b><span class="onk" hidden>Takas isteğini kabul et</span></div>
+  <div class="keys"><b>W A S D</b><span>Yürü (Shift ile koş)</span><b>Boşluk</b><span>Zıpla (kanadın varsa havada çırp, basılı tutup süzül)</span><b>Sol tık</b><span>Vur, basılı tut: seri vur</span><b>1 – 8</b><span>Skill bar (F1 F2 F3 sayfa)</span><b>Q</b><span>Savuştur (yön tuşuyla birlikte)</span><b>Z</b><span>En yakın düşmanı seç, sıradakine geç</span><b>R</b><span>Seçili hedefe otomatik saldır</span><b>V</b><span>Üçüncü şahıs kamera (tekerlek: uzaklık)</span><b>E</b><span>Kasabalıyla konuş, tezgâha bak, geçitten geç</span><b>I</b><span>Envanter</span><b>K</b><span>Yetenekler</span><b>C</b><span>Karakter ve stat puanı</span><b>J</b><span>Başarımlar ve unvanlar</span><b>M</b><span>Dünya haritası</span><b>G</b><span>Görev defteri</span><b>H</b><span>Canavar defteri: kimden ne düşer</span><b>N</b><span>Sesi aç, kapat</span><b class="onk" hidden>Enter</b><span class="onk" hidden>Sohbet</span><b class="onk" hidden>O</b><span class="onk" hidden>Oyuncular ve parti</span><b class="onk" hidden>L</b><span class="onk" hidden>Sıralama</span><b class="onk" hidden>B</b><span class="onk" hidden>Süren savaşa katıl</span><b class="onk" hidden>T</b><span class="onk" hidden>Takas isteğini kabul et</span></div>
   <div class="row"><button id="resume" class="main">Oyuna dön</button><button id="gfx"></button><button id="snd"></button><button id="fpsb">FPS: Kapalı</button><button id="tomenu">Kaydet ve menüye çık</button></div>
 </div></div>
 <div id="dead" class="screen center"><div><h2>Öldün</h2><p id="deadinfo"></p><button id="revive" class="main">Kasabada doğ</button></div></div>
@@ -292,11 +297,11 @@ addEventListener('error', e => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/data.js?v=6"></script>
-<script src="js/gfx.js?v=6"></script><script src="js/world.js?v=6"></script><script src="js/models.js?v=6"></script><script src="js/gear.js?v=6"></script><script src="js/forge.js?v=6"></script>
-<script src="js/entities.js?v=6"></script>
-<script src="js/game.js?v=6"></script><script src="js/hero.js?v=6"></script><script src="js/dragon.js?v=6"></script><script src="js/war.js?v=6"></script><script src="js/vfx.js?v=6"></script>
-<script src="js/map.js?v=6"></script><script src="js/ui.js?v=6"></script><script src="js/town.js?v=6"></script><script src="js/anvil.js?v=6"></script>
-<script src="js/net.js?v=6"></script><script src="js/coop.js?v=6"></script><script src="js/trade.js?v=6"></script><script src="js/pazar.js?v=6"></script>
+<script src="js/maps.js?v=7"></script><script src="js/data.js?v=7"></script>
+<script src="js/gfx.js?v=7"></script><script src="js/world.js?v=7"></script><script src="js/models.js?v=7"></script><script src="js/gear.js?v=7"></script><script src="js/forge.js?v=7"></script>
+<script src="js/entities.js?v=7"></script>
+<script src="js/game.js?v=7"></script><script src="js/hero.js?v=7"></script><script src="js/dragon.js?v=7"></script><script src="js/war.js?v=7"></script><script src="js/vfx.js?v=7"></script>
+<script src="js/map.js?v=7"></script><script src="js/ui.js?v=7"></script><script src="js/town.js?v=7"></script><script src="js/anvil.js?v=7"></script>
+<script src="js/net.js?v=7"></script><script src="js/coop.js?v=7"></script><script src="js/trade.js?v=7"></script><script src="js/pazar.js?v=7"></script><script src="js/gecit.js?v=7"></script>
 </body>
 </html>
