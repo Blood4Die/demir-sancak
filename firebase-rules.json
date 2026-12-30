@@ -1,0 +1,96 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "saves": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['d', 't'])",
+        "d": { ".validate": "newData.isString() && newData.val().length < 80000" },
+        "t": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "sess": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length <= 20"
+      }
+    },
+    "board": {
+      ".read": "auth != null",
+      ".indexOn": ["s", "h"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n', 'c', 'na', 'l', 's', 'h', 't'])",
+        "n": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "na": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20" },
+        "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 21000000" },
+        "h": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000" },
+        "t": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "rooms": {
+      "$room": {
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && $room.length <= 26",
+            ".validate": "newData.hasChildren(['n', 'c', 'na', 'l', 's', 'j'])",
+            "n": { ".validate": "newData.isString() && newData.val().length <= 16" },
+            "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "na": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "l": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20" },
+            "s": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "j": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "sig": {
+      "$room": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to",
+          ".write": "auth != null && auth.uid === $to && !newData.exists()",
+          "$from": {
+            ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+            "$id": { ".validate": "newData.isString() && newData.val().length < 12000" }
+          }
+        }
+      }
+    },
+    "relay": {
+      "$room": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to",
+          ".write": "auth != null && auth.uid === $to && !newData.exists()",
+          "$from": {
+            ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+            "e": { "$id": { ".validate": "newData.isString() && newData.val().length < 20000" } },
+            "u": { "$k": { ".validate": "newData.isString() && newData.val().length < 20000 && $k.length === 1" } },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "chat": {
+      ".read": "auth != null",
+      ".indexOn": ["t"],
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['u', 'n', 'm', 't'])",
+        "u": { ".validate": "newData.val() === auth.uid" },
+        "n": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "m": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160" },
+        "t": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
