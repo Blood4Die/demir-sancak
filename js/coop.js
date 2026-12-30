@@ -59,7 +59,7 @@ const ON = {
   dmg(r, m) {
     const q = NET.host && worldMob(m.i), d = clamp(num0(m.d), 0, 1e5); if (!q || q.dead) return; (q.by = q.by || {})[r.uid] = 1; q.hp -= d; q.flash = 0.12; if (q.state !== 'chase') q.state = 'chase'; if (m.s && !q.d.boss) { q.stun = clamp(num0(m.s), 0, 4); q.frozen = !!m.z; q.wind = 0; } if (m.o) q.slow = clamp(num0(m.o), 0, 8); if (m.c) q.curse = clamp(num0(m.c), 0, 10); if (q.hp <= 0) netDie(q);
   },
-  die(r, m) { const q = worldMob(m.i); if (q && isHost(r) && Array.isArray(m.by)) credit(q, m.by); },
+  die(r, m) { const q = worldMob(m.i); if (!q || !isHost(r) || !Array.isArray(m.by) || performance.now() - (q.paid || -1e9) < 10000) return; q.paid = performance.now(); credit(q, m.by); }, // bir yaratık 16 saniyeden önce yeniden doğmaz
   h(r, m) { const q = isHost(r) && worldMob(m.i); if (!q || pl.dead) return; hurt(mobAtk(q.d), q); const e = q.d.elite; if (e && e.venom && !(pl.iframe > 0)) { if (!pl.poison) log('Zehirlendin', 'bad'); pl.poison = { t: 5 }; } },
   slam(r, m) { const q = isHost(r) && worldMob(m.i); if (!q) return; ring(q.pos, 9, 0xff7a3a); burst(q.pos, 0x8a7060, 22, 7, 2.5); if (q.dist < 40) sfx('boom'); slamHit(q); },
   ms(r, m) { const q = isHost(r) && worldMob(m.i); if (q) shoot0({ from: 'm', pos: v3(m.p), dir: v3(m.d).normalize(), speed: clamp(num0(m.v), 5, 40), dmg: mobAtk(q.d), color: q.d.shot, arrow: q.d.weapon === 'bow', src: q }); },

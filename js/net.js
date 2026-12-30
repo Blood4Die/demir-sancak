@@ -14,7 +14,8 @@ function fbBackend(db) {
     now: V.TIMESTAMP, get: async p => (await db.ref(p).once('value')).val(), set: (p, v) => db.ref(p).set(v), push: (p, v) => db.ref(p).push(v), del: p => db.ref(p).remove(),
     gone: p => db.ref(p).onDisconnect().remove(), keep: p => db.ref(p).onDisconnect().cancel(),
     on(p, cb) { const r = db.ref(p), f = s => cb(s.val()); r.on('value', f); return () => r.off('value', f); },
-    added(p, cb, last) { let r = db.ref(p); if (last) r = r.orderByChild('t').limitToLast(last); const f = s => cb(s.val(), s.key); r.on('child_added', f); return () => r.off('child_added', f); },
+    // seen: silme reddedilirse Firebase mesajı geri getirir; aynı mesaj ikinci kez işlenmemeli
+    added(p, cb, last) { let r = db.ref(p); if (last) r = r.orderByChild('t').limitToLast(last); const seen = new Set(), f = s => { if (seen.has(s.key)) return; seen.add(s.key); cb(s.val(), s.key); }; r.on('child_added', f); return () => r.off('child_added', f); },
     top: async (p, by, n) => { const l = []; (await db.ref(p).orderByChild(by).limitToLast(n).once('value')).forEach(s => { l.push({ ...s.val(), uid: s.key }); }); return l.reverse(); },
   };
 }
@@ -130,9 +131,9 @@ function netPost(r, m, fast) { // fast: kaybolabilir, yalnızca sonuncusu öneml
 const netSend = (uid, m) => netPost(NET.peers.get(uid), m), netAll = (m, fast) => { for (const r of NET.peers.values()) netPost(r, m, fast); };
 function got(r, raw) { if (!NET.on || r.gone || typeof raw !== 'string' || raw.length > 40000) return; let m; try { m = JSON.parse(raw); } catch (e) { return; } if (m && typeof m.k === 'string' && Object.hasOwn(ON, m.k)) try { ON[m.k](r, m); } catch (e) { console.warn('ağ mesajı', m.k, e); } }
 
-// Sekme arkadayken de oyun akar: yoksa ev sahibi sekmeyi değiştirince yaratıklar donardı
+// Çizim durunca da (sekme arkada, pencere örtülü) oyun akar: yoksa ev sahibi sekmeyi değiştirince yaratıklar donardı
 let bgW = null, bgLast = 0;
-try { bgW = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); bgW.onmessage = () => { const n = performance.now(), dt = Math.min(0.1, (n - bgLast) / 1000); bgLast = n; if (document.hidden && NET.on && mode !== 'menu') tick(dt); }; } catch (e) { }
+try { bgW = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); bgW.onmessage = () => { const n = performance.now(), dt = Math.min(0.1, (n - bgLast) / 1000); bgLast = n; if (n - last > 250 && NET.on && mode !== 'menu') tick(dt); }; } catch (e) { }
 
 // ---- dünya sohbeti ----
 let chatT = 0, chatOff = null;
