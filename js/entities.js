@@ -122,9 +122,9 @@ function updateShots(dt) {
             done = true; break;
           }
         }
-      } else if (s.vis) { if (mobs.some(m => !m.dead && Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < m.r + 0.2 && p.y > m.pos.y && p.y < m.pos.y + m.h)) { s.arrow ? burst(p, 0x9a7a58, 5, 2, 0.7) : boom(p, s.size > 0.3 ? 3.5 : 1, s.color); done = true; } // başka oyuncunun mermisi: yalnızca görüntü
+      } else if (s.vis) { if (mobs.some(m => !m.dead && Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < m.r + 0.2 && p.y > m.pos.y && p.y < m.pos.y + m.h)) { s.arrow ? burst(p, 0x9a7a58, 5, 2, 0.7) : s.size > 0.3 ? VFX.fire(p.x, p.y, p.z, 4) : boom(p, 1, s.color); done = true; } // başka oyuncunun mermisi: yalnızca görüntü
       } else if (s.from === 'm' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < 0.5 && p.y > pl.pos.y && p.y < pl.pos.y + 1.9) { s.pct ? hurtPct(s.pct, s.src) : hurt(s.dmg, s.src); done = true; }
-      if (!done && blocked(p)) { if (s.aoe) blast(p, s.aoe, s.dmg, s.opt, s.color); else burst(p, s.arrow ? 0x9a7a58 : s.color, 5, 2, 0.7); done = true; }
+      if (!done && blocked(p)) { if (s.aoe) blast(p, s.aoe, s.dmg, s.opt, s.color); else if (s.vis && s.size > 0.3) VFX.fire(p.x, p.y, p.z, 4); else burst(p, s.arrow ? 0x9a7a58 : s.color, 5, 2, 0.7); done = true; }
     }
     if (s.arrow) { s.g.lookAt(tmp.copy(s.g.position).add(s.vel)); if (s.tint) for (let k = 0; k < 4; k++) emit(s.g.position.x - s.vel.x * dt * k / 4, s.g.position.y - s.vel.y * dt * k / 4, s.g.position.z - s.vel.z * dt * k / 4, 0, 0, 0, s.tint, { life: 0.35, size: 0.22, a: 0.7 }); } else trail(s, dt);
     if (done) { if (s.land) s.land(s.g.position.clone()); scene.remove(s.g); shots.splice(i, 1); }

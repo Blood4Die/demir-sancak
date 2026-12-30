@@ -30,12 +30,12 @@ function posePeer(r, dt) {
   const run = clamp(r.sp / 6, 0, 1.4), sw = Math.sin(r.walk) * 0.7 * run; r.walk += r.sp * dt * 1.75; r.sw = Math.max(0, r.sw - dt * 2.4); const act = r.sw > 0, q = Math.sin((1 - r.sw) * Math.PI);
   let L = -sw * 0.8, R = sw * 0.55 - (kind === 'staff' ? 0.75 : 0.22), Rz = 0.15; if (act) { if (kind === 'bow') { L = -1.5; R = -1.05; Rz = 0.5; } else if (kind === 'staff') { R = -0.75 - q * 1.15; L = -q * 1.3; } else { R = -2.7 * q; L = -0.5 * q; } }
   const f = Math.min(1, dt * 22), set = (b, x, z) => { b.rotation.x = lerp(b.rotation.x, x, f); b.rotation.y = 0; b.rotation.z = lerp(b.rotation.z, z, f); }; set(u.armL, L, air ? -0.5 : -0.15); set(u.armR, R, Rz); set(u.legL, air ? 0.5 : sw, -0.055); set(u.legR, air ? -0.65 : -sw, 0.055); bend(u, air ? 0 : r.sp, dt, r.walk);
-  if (kind === 'bow' && act) { u.foreL.rotation.x = -0.06; u.foreR.rotation.x = -1.4; }
+  const bw = kind === 'bow', aim = bw && (r.bowT = (r.bowT === undefined ? 9 : r.bowT) + dt) < 1 && !dead; r.bowW = lerp(r.bowW || 0, aim ? 1 : 0, Math.min(1, dt * (aim ? 24 : 7)));
   g.rotation.set(run * 0.09, r.yaw + Math.PI, 0); g.position.copy(r.pos); g.position.y += Math.abs(Math.cos(r.walk)) * 0.055 * run;
   r.lean = lerp(r.lean, glide ? 1 : 0, Math.min(1, dt * 6)); u.wind.value = r.lean; if (u.wings) for (const e of u.wings) poseWing(e, 0.18 + Math.sin(time * (air ? 7 : 2.2)) * (air && !glide ? 0.7 : 0.06), air ? 0 : 0.85, 0);
   if (r.lean > 0.01) { const s = r.lean, x = lerp(g.rotation.x, 1.18, s), fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y); g.rotation.x = x; g.position.x -= fx * Math.sin(x) * 1.05 * s; g.position.z -= fz * Math.sin(x) * 1.05 * s; g.position.y += (1 - Math.cos(x)) * 1.05; for (const n of ['L', 'R']) { u['leg' + n].rotation.x = lerp(u['leg' + n].rotation.x, 0.1, s); u['shin' + n].rotation.x = lerp(u['shin' + n].rotation.x, 0.15, s); } u.head.rotation.x = -0.72 * s; drape(u); } else u.head.rotation.x = 0;
   if (r.rollT > 0) { r.rollT -= dt; const t = 1 - Math.max(0, r.rollT) / 0.42, x = t * 6.2832, h = 0.62; g.rotation.set(x, r.rollY, 0); g.position.set(r.pos.x - Math.sin(r.rollY) * Math.sin(x) * h, r.pos.y + h - Math.cos(x) * h, r.pos.z - Math.cos(r.rollY) * Math.sin(x) * h); }
-  r.deadT = dead ? r.deadT + dt : 0; if (dead) { g.rotation.x = -Math.min(1.5, r.deadT * 3.5); g.position.y = r.pos.y + 0.12; } if (d < 40) weaponFx(dt * 0.5, u.weapon, true);
+  r.deadT = dead ? r.deadT + dt : 0; if (dead) { g.rotation.x = -Math.min(1.5, r.deadT * 3.5); g.position.y = r.pos.y + 0.12; } if (bw && !(r.rollT > 0) && !dead && r.lean < 0.3) { const tw = -0.55 * r.bowW; g.rotation.y += tw; u.head.rotation.y = -tw * 0.9; archerPose(g, r.bowT, 0.2, r.bowW, tw, 0); } if (d < 40) weaponFx(dt * 0.5, u.weapon, true);
 }
 function updatePeers(dt) {
   for (const r of NET.peers.values()) {
@@ -51,7 +51,7 @@ const ON = {
   spec(r, m) { r.eq = eqFrom(m.e, r.c); r.wings = !!m.w; r.title = str0(m.t, 24); r.l = clamp(num0(m.l) | 0, 1, MAX_LVL); platePeer(r); if (r.g) dressPeer(r); },
   s(r, m) {
     const p = v3(m.p), n = performance.now(), dt = clamp((n - (r.st || 0)) / 1000, 0.04, 0.6); if (!r.seen) { r.pos.copy(p); r.vel.set(0, 0, 0); r.yaw = num0(m.y); } else { r.vel.copy(p).sub(r.last).divideScalar(dt); if (r.vel.length() > 45) r.vel.set(0, 0, 0); else r.vel.multiplyScalar(r.via === 'p2p' ? 0.9 : 0.6); }
-    r.last = p.clone(); r.to.copy(p); r.st = n; r.seen = 1; r.yawTo = num0(m.y); r.f = m.f | 0; r.hp = clamp(num0(m.h), 0, 100); r.w = m.w | 0; if (r.act !== null && r.act !== m.a) r.sw = 1; r.act = m.a; if (r.f & 8 && !(r.rollT > 0) && !r.rolled) { r.rollT = 0.42; r.rollY = num0(m.ry); r.rolled = true; } if (!(r.f & 8)) r.rolled = false;
+    r.last = p.clone(); r.to.copy(p); r.st = n; r.seen = 1; r.yawTo = num0(m.y); r.f = m.f | 0; r.hp = clamp(num0(m.h), 0, 100); r.w = m.w | 0; if (r.act !== null && r.act !== m.a) { r.sw = 1; r.bowT = 0; } r.act = m.a; if (r.f & 8 && !(r.rollT > 0) && !r.rolled) { r.rollT = 0.42; r.rollY = num0(m.ry); r.rolled = true; } if (!(r.f & 8)) r.rolled = false;
   },
   fx(r, m) { for (const e of m.l.slice(0, 40)) fxPlay(e); },
   // yaratıklar
@@ -98,6 +98,7 @@ shoot = function (o) {
 function fxPlay(e) {
   if (!Array.isArray(e)) return; const n = e.map((v, i) => i ? num0(v) : v), at = new V3(n[1], n[2], n[3]); if (at.distanceTo(pl.pos) > 110) return;
   if (n[0] === 'r') ring0(at, clamp(n[4], 0.5, 12), n[5], clamp(n[6], 0.1, 3), !!n[7]); else if (n[0] === 'b') boom0(at, clamp(n[4], 0.5, 9), n[5]); else if (n[0] === 'z') { const b = new V3(n[4], n[5], n[6]); if (at.distanceTo(b) < 45) zap0(at, b, n[7]); }
+  else if (n[0] === 'v' && VFX_N[n[1]] && n.length <= 8) { const a = n.slice(2); if (VFX_N[n[1]] === 'frost') a[3] = clamp(a[3], 1, 9); if (VFX_N[n[1]] === 'nova') a[3] = clamp(a[3] | 0, 0, 3); if (a.length >= 4 || VFX_N[n[1]] === 'meteor') VFX[VFX_N[n[1]]](...a); }
   else if (n[0] === 's') shoot0({ from: 'x', vis: 1, pos: at, dir: new V3(n[4], n[5], n[6]).normalize(), speed: clamp(n[7], 5, 70), arrow: !!n[8], color: n[9] || 0xffa04a, size: clamp(n[10], 0, 1.3) || undefined, tint: n[11] || undefined, dmg: 0 });
 }
 

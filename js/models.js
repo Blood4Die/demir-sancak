@@ -60,7 +60,7 @@ const STAFF = [
 ];
 // Yay kolları: +x öne doğru, kiriş x=-0.03'te
 const limb = (s, pts, r, c, k, f = t => 1.1 - 0.72 * t) => P_(horn(pts.map(([x, y, z = 0]) => [x, s * y, z]), r, f, 20), c, k, [0, 0, 0], [0, 0, 0], [1, 1, 1]);
-const string = (h, c = 0xf3ead8, k = K.cloth) => P_(cyl(0.004, 0.004, h * 2, 4), c, k, [-0.03, 0, 0]);
+const string = (h, c = 0xf3ead8, k = K.cloth) => ({ ...P_(cyl(0.004, 0.004, h * 2, 4), c, k, [-0.03, 0, 0]), str: h }); // str: oyuncunun yayında yerini gerilen kiriş alır
 const BOW = [
   () => [...[-1, 1].map(s => limb(s, [[0.31, 0], [0.3, 0.14], [0.2, 0.38], [0.06, 0.56], [-0.03, 0.66]], 0.024, 0x8a6038, K.wood)), string(0.64), ...grip(-0.1, 0.1, 0.03).map(e => ({ ...e, m: new THREE.Matrix4().setPosition(0.31, 0, 0) })), ...[-1, 1].map(s => P_(torus(0.022, 0.006, 6.2832, 8), 0xd8c8a0, K.cloth, [0.2, s * 0.38, 0], [1.1 * s, 0, 0]))],
   () => [...[-1, 1].flatMap(s => [limb(s, [[0.31, 0], [0.3, 0.14], [0.2, 0.36], [0.06, 0.52], [-0.03, 0.6]], 0.03, 0x4a3230, K.wood), limb(s, [[0.0, 0.57], [-0.03, 0.61], [0, 0.7], [0.08, 0.77]], 0.022, 0xe6d8b4, K.leather, tip()), P_(torus(0.03, 0.009, 6.2832, 10), GOLD, K.metal, [0.31, s * 0.13, 0], [1.57, 0, 0]), P_(torus(0.024, 0.007, 6.2832, 10), GOLD, K.metal, [0.17, s * 0.4, 0], [1, 0, 0])]), string(0.61), ...grip(-0.11, 0.11, 0.032).map(e => ({ ...e, m: new THREE.Matrix4().setPosition(0.31, 0, 0) }))],

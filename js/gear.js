@@ -179,13 +179,14 @@ function auraOf(it) {
   return p >= 10 ? { c: 0xffc23a, k: 1.05, el: 'holy' } : p >= 9 ? { c: 0xff5a20, k: 0.9, el: 'fire' } : p === 8 ? { c: 0x9a6cff, k: 0.72, el: 'storm' } : p === 7 ? { c: 0x3f8cff, k: 0.6, el: 'ice' } : null;
 }
 function weaponFor(it, kind) {
-  const g = new THREE.Group(), el = elementOf(it), au = auraOf(it), tier = it ? it.tier : 0, geo = el ? cached('wU' + kind + el, () => UNIQUE_PARTS[kind](ELEMENT[el].c, EL_DARK[el])) : cached('w' + kind + tier, () => weaponParts(kind, tier));
+  const g = new THREE.Group(), el = elementOf(it), au = auraOf(it), tier = it ? it.tier : 0, parts = () => el ? UNIQUE_PARTS[kind](ELEMENT[el].c, EL_DARK[el]) : weaponParts(kind, tier), geo = cached((el ? 'wU' + kind + el : 'w' + kind + tier) + (kind === 'bow' ? 'g' : ''), () => parts().filter(e => !e.str));
   const m = multi(au ? { emissive: au.c, emissiveIntensity: 0.06 + au.k * 0.2 } : {}); if (au) m.defines.GLOWM = 1; if (it && it.rar >= 2) m.defines.GLINT = 1; add(g, geo, m);
   if (au) { const s = add(g, geo, auraMat(au.c, au.k), 0, 0, 0, false); s.receiveShadow = false; s.renderOrder = 3; }
   if (kind === 'staff') { const s = glow(au ? au.c : ORB[tier], 0.6 + tier * 0.1 + (el ? 0.35 : 0), 0.45); s.position.y = 1.33; g.add(s); }
   if (au) for (const y of kind === 'bow' ? [-0.5, 0, 0.5] : [0.4, 0.8, 1.2]) { const s = glow(au.c, 0.6 + au.k * 0.25, 0.05 + au.k * 0.06); s.position.set(kind === 'bow' ? 0.2 : 0, y, 0); g.add(s); }
-  g.userData = { au, kind }; return g;
+  g.userData = { au, kind }; if (kind === 'bow') { const s = strOf[el || tier] || (strOf[el || tier] = parts().find(e => e.str)); rigBow(g, s.str, s.c); } return g;
 }
+const strOf = {};
 // Silahtan çıkan kıvılcım, buz, zehir damlası
 const fxP = new V3(); let fxAcc = 0;
 function weaponFx(dt, g, big) {

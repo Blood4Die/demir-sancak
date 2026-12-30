@@ -261,7 +261,7 @@ const ringTex = canvasTex(256, (c, n) => {
 function glow(color, size, opacity = 1) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); return s; }
 
 // ---- parçacıklar: hepsi tek çizim ----
-const PMAX = 1500, parts = [], pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), pDat = new Float32Array(PMAX * 3);
+const PMAX = 2400, parts = [], pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), pDat = new Float32Array(PMAX * 3);
 for (const [n, a] of [['position', pPos], ['aC', pCol], ['aD', pDat]]) { const b = new THREE.BufferAttribute(a, 3); b.setUsage(THREE.DynamicDrawUsage); pGeo.setAttribute(n, b); }
 const pMat = new THREE.ShaderMaterial({
   uniforms: { uH: { value: 700 } }, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,

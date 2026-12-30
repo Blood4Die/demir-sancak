@@ -54,9 +54,12 @@ function refreshHand() {
   l.push(P_(tube([[0.03, 0.03, 0.05], [-0.015, 0.05, 0.04], [-0.04, 0.055, 0.005]], 0.016, 8), SK, KS));
   const fore = [P_(cyl(0.05, 0.062, 0.15, 10), SK, KS, [0, 0.03, 0]), P_(cyl(0.064, 0.085, 0.24, 11), L, K.leather, [0, -0.13, 0]), P_(cyl(0.07, 0.07, 0.025, 11), 0x35261f, K.leather, [0, -0.03, 0]), P_(cyl(0.083, 0.083, 0.025, 11), 0x35261f, K.leather, [0, -0.2, 0]), P_(cyl(0.09, 0.14, 0.42, 11), N, K.cloth, [0, -0.44, 0]), P_(torus(0.092, 0.012), 0xd8a440, K.metal, [0, -0.245, 0], [1.57, 0, 0])];
   if (gt) fore.push(P_(cyl(0.074, 0.096, 0.22, 12), ARMC[gt], K.metal, [0, -0.12, 0]), P_(torus(0.078, 0.009), GOLD, K.metal, [0, -0.01, 0], [1.57, 0, 0]), P_(box(0.03, 0.18, 0.03), GOLD, K.metal, [0, -0.12, 0.085], [-0.1, 0, 0]));
+  if (kind === 'bow') fore.push(P_(cyl(0.14, 0.2, 1.1, 11), N, K.cloth, [0, -1.18, 0])); // uzanan kolun ucu görünmesin
   const q = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-1.27, 0, 0.12)).setPosition(0.035, -0.03, 0.1); fore.forEach(e => l.push({ ...e, m: q }));
-  add(arm, cached('el' + P.nation + gt, () => l), multi(), 0, 0, 0, false);
-  if (kind === 'bow') { g.rotation.y = 1.15; g.position.set(-0.131, 0, 0.292); const a = add(arm, cached('nock', () => [P_(cyl(0.007, 0.007, 0.72, 5), 0x8a6238, K.wood, [0, 0, 0], [1.57, 0, 0]), P_(cone(0.018, 0.07, 4), 0xd8dde2, K.metal, [0, 0, -0.39], [-1.57, 0, 0]), P_(box(0.055, 0.005, 0.09), 0xf3ead8, K.cloth, [0, 0, 0.31]), P_(box(0.005, 0.055, 0.09), 0xc8443a, K.cloth, [0, 0, 0.31])]), multi(), -0.075, 0.035, -0.03, false); a.rotation.y = -0.2; hand.userData.arrow = a; }
+  add(arm, cached('el' + P.nation + gt + (kind === 'bow'), () => l), multi(), 0, 0, 0, false);
+  if (kind === 'bow') { // ikinci el kirişi çeker
+    g.rotation.y = 1.36; g.position.set(-0.065, 0, 0.303); const h2 = new THREE.Group(), e = add(h2, cached('el' + P.nation + gt + 'true', () => l), multi(), 0, 0, 0, false); e.castShadow = e.receiveShadow = false; h2.scale.setScalar(0.85); arm.add(h2); hand.userData.pull = h2; const bh = arm.children[0]; bh.scale.x = -1; bh.rotation.set(0, -0.5, 0); // yayı sol el tutar
+  }
   arm.add(g); arm.scale.setScalar(kind === 'bow' ? 0.74 : kind === 'sword' ? 0.74 : 0.8); hand.add(arm); hand.userData.kind = kind; hand.userData.weapon = g;
   arm.traverse(o => { o.castShadow = false; if (o.isMesh) o.receiveShadow = false; });
   slash.material.color.set(au ? au.c : 0xffe2b8); refreshHero();
@@ -69,12 +72,17 @@ const slash = (() => {
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));
   m.position.set(0.05, -0.15, -1.25); m.visible = false; camera.add(m); return m;
 })();
+function bowHands() { // birinci şahısta çekiş: yay ortaya gelir, el kirişle geri gider, sonra sadağa iner
+  const t = pl.bowT, d = pl.bowD, w = pl.bowW, g = hand.userData.weapon, p = bowPull(t, d), q = bowReach(t, d), h = hand.userData.pull, k = Math.max(0, p); hand.position.x -= 0.3 * w; hand.position.y += 0.09 * w - k * 0.01; hand.position.z -= 0.2 * w - k * 0.03 + (t > d && t < d + 0.12 ? 0.05 : 0); hand.rotation.z = lerp(hand.rotation.z, -0.32, w); hand.rotation.y = lerp(0.06, 0.13, w);
+  setBow(g, p * 0.72, w < 0.3 || bowArrow(t, d)); cp.set(-0.03 - k * 0.3, 0, 0).applyEuler(g.rotation).add(g.position); h.position.set(cp.x - 0.02 + (1 - w) * 0.12, cp.y - 0.02 - ease(q) * 0.62 - (1 - w) * 0.5, cp.z + 0.05 + q * 0.2); h.rotation.set(0.25, 0.45, 0.15 + q * 0.5);
+}
 function animHand(dt, moving) {
+  pl.bowT += dt;
   pl.swing = Math.max(0, pl.swing - dt * (pl.swingRate || 2.5));
   if (moving) pl.bob += dt * (keys.ShiftLeft ? 13 : 9.5);
   hand.visible = !third(); if (!hand.visible) { slash.visible = false; return; }
   const k = 1 - pl.swing, s = pl.swing > 0 ? Math.sin(k * Math.PI) : 0, bx = Math.sin(pl.bob) * 0.012, by = Math.abs(Math.cos(pl.bob)) * 0.014, kind = hand.userData.kind;
-  if (kind === 'bow') { hand.position.set(0.44 + bx, -0.27 - by, -0.8 + s * 0.12); hand.rotation.set(0, 0.06, -0.2 - s * 0.08); hand.userData.arrow.visible = pl.swing < 0.45; }
+  if (kind === 'bow') { hand.position.set(0.44 + bx, -0.27 - by, -0.8 + s * 0.12); hand.rotation.set(0, 0.06, -0.2 - s * 0.08); bowHands(); }
   else if (kind === 'staff') { hand.position.set(0.38 + bx, -0.44 - by, -0.66 - s * 0.22); hand.rotation.set(-0.28 - s * 0.5, 0, 0.12 + s * 0.12); }
   else { const m = pl.combo % 2 ? -1 : 1; hand.position.set(0.42 + bx - s * 0.3, -0.38 - by + s * 0.1, -0.66 - s * 0.16); hand.rotation.set(-0.35 - s * 1.25, s * 0.5 * m, 0.12 + s * 0.85 * m); }
   weaponFx(dt, hand.userData.weapon, false); slash.visible = !!cls().melee && k > 0.18 && k < 0.8; if (slash.visible) { const q = (k - 0.18) / 0.62; slash.rotation.set(-1.05, 0.25, pl.combo % 2 ? 1.6 - q * 1.5 : 0.1 + q * 1.5); slash.material.opacity = Math.sin(q * Math.PI) * 0.75; }

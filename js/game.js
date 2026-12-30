@@ -154,7 +154,7 @@ function attack() {
   if (pl.atkCd > 0) return;
   const c = cls(); pl.atkCd = c.rate; pl.swing = 1; pl.combo++; pl.swingRate = 1 / Math.min(0.42, c.rate); { const m = !pl.auto && aimedMob(); if (m) pl.target = m; }
   if (c.melee) { sfx('swing'); after(0.13, () => meleeHit(c.melee, 0.75, 1)); }
-  else if (P.cls === 'okcu') { sfx('bow'); fireShot({ arrow: true, speed: 52, tint: glowC() }); }
+  else if (P.cls === 'okcu') draw(0.2, () => { sfx('bow'); fireShot({ arrow: true, speed: 52, tint: glowC() }); });
   else { sfx('cast'); fireShot({ color: glowC() || 0xffa04a, speed: 34, size: 0.16 }); }
 }
 const SKILL_FX = {
