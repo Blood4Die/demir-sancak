@@ -8,8 +8,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 const NATIONS = {
-  akdogan: { name: 'Akdoğan Hanlığı', color: 0xb3262e, css: '#e2575a', enemy: 'karakurt' },
-  karakurt: { name: 'Karakurt Boyu', color: 0x1f7a8c, css: '#45b3c7', enemy: 'akdogan' },
+  akdogan: { name: 'İnsan', color: 0x2f5fb8, css: '#78a4f5', enemy: 'karakurt' },
+  karakurt: { name: 'Ork', color: 0xb3262e, css: '#e2575a', enemy: 'akdogan' },
 };
 
 const CLASSES = {
@@ -68,23 +68,12 @@ ACTIONS.roll = { name: 'Savuştur', c: '#4a7a6a', desc: 'Yuvarlanır, 0,4 saniye
 const BUFFS = { ward: ['Gök kalkanı', '#5a7fb8'], roar: ['Savaş narası', '#b3262e'], focus: ['Kartal gözü', '#3f7f8c'], bless: ['Kutsama', '#d8b04a'] };
 
 const HALF = 370, TOWN = 44; // harita yarıçapı, kasaba surunun uzaklığı
-// Küçük boss alanları önce gelir: içinde bulundukları bölgenin adını ezmeliler
-const ZONES = [
-  { id: 'magara', name: 'Gorum’un Çukuru', lvl: '24', x: 0, z: -162, r: 12, boss: 1 },
-  { id: 'yuva', name: 'Örümcek Ana’nın Yuvası', lvl: '32', x: -272, z: 186, r: 12, boss: 1 },
-  { id: 'taht', name: 'Buz Beyi’nin Tahtı', lvl: '47', x: -278, z: -184, r: 12, boss: 1 },
-  { id: 'saray', name: 'Kara Hakan’ın Sarayı', lvl: '63', x: 0, z: -324, r: 12, boss: 1 },
-  { id: 'cayir', name: 'Kurt Çayırı', lvl: '1-3', x: 0, z: 103, r: 42 },
-  { id: 'orman', name: 'Goblin Ormanı', lvl: '5-9', x: -112, z: 5, r: 44 },
-  { id: 'mezar', name: 'Sessiz Mezarlık', lvl: '11-13', x: 112, z: 5, r: 42 },
-  { id: 'vadi', name: 'Haydut Vadisi', lvl: '15-18', x: 0, z: 250, r: 48 },
-  { id: 'sinir', name: 'Sınır Boyu', lvl: '20-22', x: 0, z: -98, r: 40 },
-  { id: 'bataklik', name: 'Kara Bataklık', lvl: '25-29', x: -232, z: 146, r: 54 },
-  { id: 'col', name: 'Kızıl Çöl', lvl: '32-37', x: 232, z: 146, r: 56 },
-  { id: 'buz', name: 'Buz Yaylası', lvl: '39-44', x: -236, z: -144, r: 56 },
-  { id: 'yanar', name: 'Kor Vadisi', lvl: '46-51', x: 236, z: -144, r: 56 },
-  { id: 'harabe', name: 'Kayıp Tapınak', lvl: '54-59', x: 0, z: -272, r: 46 },
-];
+const myNat = () => typeof P !== 'undefined' && P ? P.nation : 'akdogan'; // karakter yokken insan sayılır
+const ZONES = MAP.zones, zAt = id => ZONES.find(q => q.id === id); // bulunduğumuz haritanın bölgeleri
+// Bölgeyi bütün haritalarda arar: önce Maradon, sonra kendi yurdu, sonra cephe
+const myMaps = () => [MAPS.maradon, MAPS[HOME_OF[myNat()]], MAPS.cephe];
+const mapOfZone = id => myMaps().find(m => m.zones.some(z => z.id === id)), zoneInfo = id => zAt(id) || mapOfZone(id).zones.find(z => z.id === id), mapsOfZone = id => myMaps().filter(m => m.zones.some(z => z.id === id));
+const zoneText = id => zoneInfo(id).name + (zAt(id) ? '' : ', ' + mapOfZone(id).name);
 
 // hpm, dm: can ve hasar çarpanı. Vurucular çok acıtır ama çabuk ölür, dayanıklılar tersi.
 const MOBS = {
@@ -98,8 +87,15 @@ const MOBS = {
   bear: { name: 'Mağara Ayısı', lvl: 15, zone: 'vadi', n: 6, body: 'quad', color: 0x4a3226, bear: 1, scale: 1.75, spd: 4.4, range: 2.9, aggro: 11, h: 1.2, hpm: 2.2, dm: 0.75 },
   bandit: { name: 'Haydut', lvl: 16, zone: 'vadi', n: 8, skin: 0xb98a64, cloth: 0x4a4438, weapon: 'sword', wtier: 1, hood: 1, look: { armor: 0, glove: 0, boots: 0, pants: 0 }, spd: 5.6, range: 2.2, aggro: 15, hpm: 0.6, dm: 1.7 },
   ambusher: { name: 'Pusucu', lvl: 18, zone: 'vadi', n: 4, skin: 0xa8714c, cloth: 0x5a4a2a, weapon: 'bow', wtier: 1, hood: 1, look: { armor: 0, boots: 0 }, spd: 4, range: 21, aggro: 23, shot: 0xe8dfc8, hpm: 0.75, dm: 1.2 },
-  soldier: { name: 'Sınır Askeri', lvl: 20, zone: 'sinir', n: 9, skin: 0xc99a74, cloth: 'enemy', weapon: 'sword', helm: 1, spd: 5, range: 2.3, aggro: 16, honor: 10, hpm: 1.15 },
-  marksman: { name: 'Sınır Nişancısı', lvl: 22, zone: 'sinir', n: 5, skin: 0xc99a74, cloth: 'enemy', weapon: 'bow', helm: 1, spd: 4, range: 22, aggro: 24, honor: 15, shot: 0xe8dfc8, hpm: 0.75, dm: 1.25 },
+  soldier: { name: 'Kaçak Asker', lvl: 20, zone: 'sinir', n: 9, skin: 0xc99a74, cloth: 'enemy', weapon: 'sword', helm: 1, spd: 5, range: 2.3, aggro: 16, honor: 10, hpm: 1.15 },
+  marksman: { name: 'Kaçak Nişancı', lvl: 22, zone: 'sinir', n: 5, skin: 0xc99a74, cloth: 'enemy', weapon: 'bow', helm: 1, spd: 4, range: 22, aggro: 24, honor: 15, shot: 0xe8dfc8, hpm: 0.75, dm: 1.25 },
+  direwolf: { name: 'Ulu Kurt', lvl: 28, zone: 'kara', n: 9, body: 'quad', color: 0x3a3438, scale: 1.45, lit: 0xffc04a, spd: 6, range: 2.6, aggro: 14, h: 1.1, hpm: 0.75, dm: 1.4 },
+  treant: { name: 'Kadim Ağaç', lvl: 34, zone: 'kara', n: 5, body: 'golem', skin: 0x5a4430, lit: 0x8af04a, scale: 1.6, spd: 3.3, range: 3.5, aggro: 12, hpm: 2.5, dm: 0.65 },
+  hguard: { name: 'Muhafızı', foe: 1, lvl: 30, zone: 'karakol', n: 9, skin: 0xc99a74, cloth: 'enemy', weapon: 'sword', wtier: 3, look: { armor: 3, helm: 3, glove: 3, boots: 3, pants: 3 }, spd: 5.2, range: 2.4, aggro: 16, honor: 14, hpm: 1.15 },
+  hbow: { name: 'Okçusu', foe: 1, lvl: 33, zone: 'karakol', n: 5, skin: 0xc99a74, cloth: 'enemy', weapon: 'bow', wtier: 3, look: { armor: 1, helm: 1, glove: 1, boots: 1, pants: 1 }, spd: 4.2, range: 22, aggro: 24, honor: 18, shot: 0xe8dfc8, hpm: 0.75, dm: 1.25 },
+  bloodguard: { name: 'Akıncısı', foe: 1, lvl: 42, zone: 'meydan', n: 10, skin: 0xc99a74, cloth: 'enemy', weapon: 'sword', wtier: 5, look: { armor: 7, helm: 7, glove: 7, boots: 7, pants: 7 }, spd: 5.6, range: 2.4, aggro: 17, honor: 25 },
+  reaper: { name: 'Kan Biçen', lvl: 48, zone: 'meydan', n: 7, skin: 0x8a2a2a, cloth: 0x2a0c10, weapon: 'staff', wtier: 7, robe: 1, hood: 1, spd: 4, range: 18, aggro: 20, shot: 0xff3a4a, honor: 25, hpm: 0.6, dm: 1.7 },
+  ardan: { name: 'Kan Beyi Ardan', lvl: 60, zone: 'kan', n: 1, skin: 0x8a3a34, cloth: 0x4a0c14, weapon: 'sword', wtier: 7, look: { armor: 5, helm: 5, glove: 5, boots: 5, pants: 5 }, scale: 2.6, spd: 5, range: 5.3, aggro: 24, h: 2, boss: 1, honor: 500 },
   gorum: { name: 'Taş Dev Gorum', lvl: 24, zone: 'magara', n: 1, body: 'golem', skin: 0x7b7468, scale: 2.7, spd: 4.2, range: 5.2, aggro: 24, boss: 1, honor: 150 },
   spider: { name: 'Bataklık Örümceği', lvl: 25, zone: 'bataklik', n: 9, body: 'crawl', color: 0x3c4430, lit: 0xa6f04a, spd: 6, range: 2.3, aggro: 14, h: 0.95, hpm: 0.55, dm: 1.8 },
   swamp: { name: 'Çamur Devi', lvl: 28, zone: 'bataklik', n: 5, body: 'golem', skin: 0x4c5638, lit: 0x9adf4a, scale: 1.35, spd: 3.5, range: 3.1, aggro: 12, hpm: 2.5, dm: 0.65 },
@@ -125,6 +121,7 @@ const mobAtk = d => (5 + d.lvl * 4) * (1.1 + d.lvl * 0.026) * (d.boss ? 2 : 1) *
 const mobXp = d => Math.round(13 * Math.pow(d.lvl, 1.25) * (d.boss ? 12 : d.elite ? 4 : 1) * ((d.hpm || 1) > 2 ? 1.8 : 1));
 const xpNeed = l => Math.round(60 * Math.pow(l, 1.85) * (1 + l / 60));
 const MAX_LVL = 63;
+const mobName = d => (d.foe ? NATIONS[NATIONS[myNat()].enemy].name + ' ' : '') + d.name; // karşı ırkın askeri: Ork Muhafızı, İnsan Muhafızı
 const traitOf = d => d.boss ? 'Boss' : (d.hpm || 1) >= 2 ? 'Dayanıklı: canı çok, hasarı düşük' : (d.hpm || 1) <= 0.75 ? 'Vurucu: canı az, hasarı yüksek' : 'Dengeli';
 
 // Canavara özel ganimet: [eşya türü, kademe, yüzde]. Başka yerden düşmez.
@@ -134,6 +131,8 @@ const DROPS = {
   skeleton: [['sword', 2, 5], ['pants', 1, 6], ['glove', 1, 6], ['ear', 1, 5]], bonearcher: [['bow', 2, 7], ['ring', 1, 8], ['belt', 1, 5]],
   bear: [['mace', 2, 7], ['armor', 2, 8], ['belt', 2, 7]], bandit: [['staff', 2, 5], ['neck', 2, 6], ['glove', 2, 6], ['ear', 2, 5]], ambusher: [['boots', 2, 9], ['helm', 2, 9], ['ring', 2, 5]],
   soldier: [['sword', 3, 4], ['helm', 3, 5], ['pants', 2, 6], ['belt', 3, 4]], marksman: [['bow', 3, 7], ['boots', 3, 8], ['ring', 2, 7], ['ear', 3, 4]],
+  direwolf: [['sword', 4, 4], ['boots', 4, 6], ['ear', 4, 5]], treant: [['mace', 4, 9], ['helm', 4, 9], ['belt', 4, 7]], hguard: [['sword', 4, 5], ['glove', 4, 6], ['ring', 4, 5]], hbow: [['bow', 4, 7], ['pants', 4, 7], ['neck', 4, 5]],
+  bloodguard: [['sword', 6, 4], ['armor', 5, 6], ['glove', 6, 5]], reaper: [['staff', 6, 7], ['ring', 6, 6], ['ear', 6, 5]], ardan: [['mace', 7, 40], ['staff', 7, 40], ['bow', 7, 40], ['helm', 7, 40], ['neck', 7, 35], ['ring', 7, 35]],
   gorum: [['mace', 3, 45], ['staff', 3, 45], ['armor', 3, 40], ['neck', 3, 30], ['belt', 3, 35]],
   spider: [['bow', 4, 4], ['glove', 3, 6], ['ear', 3, 5]], swamp: [['mace', 4, 9], ['armor', 4, 9], ['belt', 4, 8]], hag: [['staff', 4, 8], ['ring', 3, 9], ['pants', 3, 8], ['ear', 4, 6]],
   queen: [['sword', 4, 45], ['helm', 4, 40], ['neck', 4, 35], ['pants', 4, 40], ['ear', 4, 40]],
@@ -280,7 +279,7 @@ const fixCost = it => it && it.du < 100 ? Math.ceil(TIER_PRICE[it.tier] * 0.12 *
 // g: hedefler. t: talk (npc), kill (mob, n), zone (bölge), plus (n), wear (n parça), pet, elite (n), war. w: kendi sınıfının silahı
 const CHAPTERS = [
   ['bas', 'Başlangıç', 'Kasabayı tanı, silahını kuşan'], ['cayir', 'Kurt Çayırı', '1-3. seviye'], ['orman', 'Goblin Ormanı', '5-9. seviye'], ['mezar', 'Sessiz Mezarlık', '11-13. seviye'], ['vadi', 'Haydut Vadisi', '15-18. seviye'],
-  ['sinir', 'Sınır Boyu', '20-24. seviye'], ['bataklik', 'Kara Bataklık', '25-32. seviye'], ['col', 'Kızıl Çöl', '32-37. seviye'], ['buz', 'Buz Yaylası', '39-47. seviye'], ['yanar', 'Kor Vadisi', '46-51. seviye'], ['harabe', 'Kayıp Tapınak', '54-63. seviye'], ['emir', 'Avcı emirleri', 'Tekrar tekrar yapılır'],
+  ['sinir', 'Kaçak Kampı', '20-24. seviye'], ['bataklik', 'Kara Bataklık', '25-32. seviye'], ['yurt', 'Yurdun', '20-34. seviye, geçitten gidilir'], ['col', 'Kızıl Çöl', '32-37. seviye'], ['buz', 'Buz Yaylası', '39-47. seviye'], ['yanar', 'Kor Vadisi', '46-51. seviye'], ['harabe', 'Kayıp Tapınak', '54-63. seviye'], ['cephe', 'Kızıl Cephe', '30-60. seviye, savaş toprağı'], ['emir', 'Avcı emirleri', 'Tekrar tekrar yapılır'],
 ];
 const Q_ = (id, ch, lvl, name, text, g, o = {}) => ({ id, ch, lvl, name, text, g, gold: o.gold ?? Math.round(20 + lvl * 25 + lvl * lvl * 1.5), xp: o.xp ?? Math.round(xpNeed(lvl) * 0.35), ...o });
 const K_ = (mob, n) => ({ t: 'kill', mob, n });
@@ -303,17 +302,22 @@ const QUESTS = [
   Q_('dev', 'orman', 9, 'Ormanın devi', 'Orman devleri zor ölür, sabır ister. Dördünü devir.', [K_('ogre', 4)], { after: 'saman', item: ['armor', 1, 1] }),
   Q_('iskelet', 'mezar', 10, 'Uyanan mezarlar', 'Doğudaki mezarlık uyandı. On iskelet eri devir.', [K_('skeleton', 10)], { item: ['glove', 1, 1] }),
   Q_('kemikok', 'mezar', 12, 'Yolu tutan okçular', 'İskelet okçular yolu tutuyor. Sekizini sustur.', [K_('bonearcher', 8)], { after: 'iskelet', item: ['w', 2, 1] }),
-  Q_('ayi', 'vadi', 14, 'Mağaranın sahibi', 'Güneydeki vadiyi ayılar basmış. Altı mağara ayısı kes.', [{ t: 'zone', zone: 'vadi' }, K_('bear', 6)], { item: ['armor', 2, 1] }),
+  Q_('ayi', 'vadi', 14, 'Mağaranın sahibi', 'Güneydoğudaki vadiyi ayılar basmış. Altı mağara ayısı kes.', [{ t: 'zone', zone: 'vadi' }, K_('bear', 6)], { item: ['armor', 2, 1] }),
   Q_('haydut', 'vadi', 16, 'Yol kesenler', 'Haydutlar bıçağı hızlı savurur. Onunu durdur, önce sen vur.', [K_('bandit', 10)], { after: 'ayi', item: ['helm', 2, 1] }),
   Q_('pusu', 'vadi', 18, 'Pusuyu boz', 'Kayaların ardındaki pusucuları bul.', [K_('ambusher', 8)], { after: 'haydut', item: ['ring', 2, 1] }),
-  Q_('sinir1', 'sinir', 19, 'Sınır geçildi', 'Düşman kuzeyde sınırı geçti. On sınır askeri öldür.', [K_('soldier', 10)], { item: ['w', 3, 1] }),
+  Q_('sinir1', 'sinir', 19, 'Ordudan kaçanlar', 'Kuzeyde iki ırkın kaçakları kamp kurdu, yolcu soyuyorlar. Onunu durdur.', [K_('soldier', 10)], { item: ['w', 3, 1] }),
   Q_('sinir2', 'sinir', 21, 'Kuledeki gözler', 'Nişancılar adım attırmıyor. Sekizini indir.', [K_('marksman', 8)], { after: 'sinir1', item: ['boots', 3, 1] }),
-  Q_('savas', 'sinir', 20, 'Sancak uğruna', 'Bir Sancak Savaşı kazan. Aşağıdaki düğmeden ya da Komutan Tuğrul’dan katılırsın.', [{ t: 'war', n: 1 }], { scroll: 3 }),
+  Q_('savas', 'sinir', 20, 'Sancak uğruna', 'Maradon’da bir Sancak Savaşı kazan. Komutan Tuğrul’dan katılırsın.', [{ t: 'war', n: 1 }], { scroll: 3 }),
   Q_('gorum', 'sinir', 24, 'Taş dev', 'Gorum kuzeydeki çukurda bekliyor. Tek başına zor, yanına birini al.', [K_('gorum', 1)], { after: 'sinir2', item: ['armor', 3, 2] }),
   Q_('orumcek', 'bataklik', 25, 'Sekiz bacaklı ölüm', 'Örümcekler iki ısırıkta devirir ama kabukları incedir. On ikisini ez.', [{ t: 'zone', zone: 'bataklik' }, K_('spider', 12)], { item: ['glove', 3, 1] }),
   Q_('camur', 'bataklik', 28, 'Çamurdan gelen', 'Çamur devleri yavaş ve dayanıklı. Altısını dağıt.', [K_('swamp', 6)], { after: 'orumcek', item: ['pants', 4, 1] }),
   Q_('cadi', 'bataklik', 29, 'Kazanın başı', 'Cadıların lanetini durdur.', [K_('hag', 8)], { after: 'camur', item: ['w', 4, 1] }),
   Q_('ana', 'bataklik', 32, 'Yuvanın anası', 'Örümcek Ana bataklığın en ucunda. Yuvayı kapat.', [K_('queen', 1)], { after: 'cadi', item: ['helm', 4, 2] }),
+  Q_('yurt', 'yurt', 20, 'Yurdun çağırıyor', 'Maradon ortak şehir, ama asıl evin başka yerde. Geçit Bekçisi Toygar’la konuş ve kendi yurduna geç.', [{ t: 'map', map: 'home' }], { mat: { mus: 5, bus: 1 } }),
+  Q_('ulukurt', 'yurt', 28, 'Ormanın dişleri', 'Yurdunun güney ormanında sürü irileşti. Ulu kurtlar sert ısırır, çabuk düşer. On ikisini kes.', [{ t: 'zone', zone: 'kara' }, K_('direwolf', 12)], { item: ['boots', 4, 1] }),
+  Q_('karakol1', 'yurt', 30, 'Karakol düştü', 'Karşı ırk kuzeydeki karakolu ele geçirdi. On iki muhafızı devir.', [K_('hguard', 12)], { after: 'ulukurt', item: ['glove', 4, 1] }),
+  Q_('karakol2', 'yurt', 32, 'Surdaki yaylar', 'Karakolun okçuları yolu kesiyor. Onunu indir.', [K_('hbow', 10)], { after: 'karakol1', item: ['neck', 4, 1] }),
+  Q_('kadim', 'yurt', 33, 'Yürüyen kökler', 'Kadim ağaçlar yavaş ama sağlamdır. Altısını devir.', [K_('treant', 6)], { after: 'ulukurt', item: ['w', 4, 1] }),
   Q_('akrep', 'col', 32, 'Kızgın kum', 'Akreplerin iğnesi zehirler. Kasabada zehir geçer. On ikisini kes.', [{ t: 'zone', zone: 'col' }, K_('scorpion', 12)], { item: ['boots', 4, 1] }),
   Q_('akinci', 'col', 34, 'Kervan kıranlar', 'Akıncılar kervanlara göz açtırmıyor.', [K_('raider', 12)], { after: 'akrep', item: ['ring', 4, 1] }),
   Q_('kum', 'col', 37, 'Yürüyen kumul', 'Kum golemlerinden altısını yere ser.', [K_('sandgolem', 6)], { after: 'akinci', item: ['w', 5, 1] }),
@@ -328,9 +332,15 @@ const QUESTS = [
   Q_('olum', 'harabe', 57, 'Ölümü okuyanlar', 'Ölüm büyücülerinin ayinini boz.', [K_('deathmage', 12)], { after: 'sovalye', item: ['w', 7, 1] }),
   Q_('muhafiz', 'harabe', 59, 'Kapının bekçisi', 'Muhafızlar düşmeden saraya girilmez.', [K_('guardian', 8)], { after: 'olum', item: ['helm', 7, 2] }),
   Q_('hakan', 'harabe', 61, 'Kara Hakan', 'Her şey onunla başladı. Bitir.', [K_('hakan', 1)], { after: 'muhafiz', item: ['w', 7, 3], scroll: 10 }),
+  Q_('cephe1', 'cephe', 30, 'Cepheye ilk adım', 'Kızıl Cephe’de iki ırk karşı karşıya. Geçitten geç, kampını gör. Kampın dışında karşı ırktan herkes sana saldırabilir.', [{ t: 'map', map: 'cephe' }], { hpPot: 15, mpPot: 10 }),
+  Q_('pk1', 'cephe', 30, 'İlk düello', 'Kızıl Cephe’de karşı ırktan bir oyuncu devir.', [{ t: 'pk', n: 1 }], { after: 'cephe1', mat: { trina: 1 } }),
+  Q_('cephe2', 'cephe', 42, 'Kan Ovası', 'Ovayı tutan akıncıların on ikisini devir.', [K_('bloodguard', 12)], { after: 'cephe1', item: ['armor', 5, 2] }),
+  Q_('cephe3', 'cephe', 47, 'Kırmızı tırpan', 'Kan Biçenler uzaktan vurur, yaklaşınca dağılır. Onunu kes.', [K_('reaper', 10)], { after: 'cephe2', item: ['ring', 6, 2] }),
+  Q_('ardan', 'cephe', 58, 'Kan Beyi', 'Ardan ovanın ortasındaki tahtında. Onu devirirken arkanı kollamayı unutma.', [K_('ardan', 1)], { after: 'cephe3', item: ['w', 7, 2], mat: { bus: 2, trina: 1 } }),
+  Q_('e_pk', 'emir', 30, 'Cephe avı', 'Kızıl Cephe’de karşı ırktan üç oyuncu devir. Dilediğin kadar tekrar et.', [{ t: 'pk', n: 3 }], { repeat: 1, mat: { hus: 2 }, hpPot: 5 }),
 ];
 // Seviyene göre yinelenen av emirleri
-for (const [mob, n] of [['boar', 12], ['goblin', 14], ['skeleton', 14], ['bandit', 14], ['soldier', 16], ['spider', 18], ['raider', 18], ['icewolf', 18], ['imp', 18], ['darkknight', 20]]) QUESTS.push(Q_('e_' + mob, 'emir', MOBS[mob].lvl, MOBS[mob].name + ' avı', 'Ayla’nın iksirleri için ' + n + ' tane gerekiyor. Dilediğin kadar tekrar et.', [K_(mob, n)], { repeat: 1, xp: Math.round(xpNeed(MOBS[mob].lvl) * 0.22), hpPot: 3, mpPot: 2 }));
+for (const [mob, n] of [['boar', 12], ['goblin', 14], ['skeleton', 14], ['bandit', 14], ['soldier', 16], ['spider', 18], ['direwolf', 18], ['raider', 18], ['icewolf', 18], ['imp', 18], ['bloodguard', 18], ['darkknight', 20]]) QUESTS.push(Q_('e_' + mob, 'emir', MOBS[mob].lvl, (MOBS[mob].foe ? 'Düşman akıncısı' : MOBS[mob].name) + ' avı', 'Ayla’nın iksirleri için ' + n + ' tane gerekiyor. Dilediğin kadar tekrar et.', [K_(mob, n)], { repeat: 1, xp: Math.round(xpNeed(MOBS[mob].lvl) * 0.22), hpPot: 3, mpPot: 2 }));
 const questById = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 
 // ---- evcil hayvanlar ----

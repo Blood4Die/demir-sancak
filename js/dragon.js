@@ -208,7 +208,7 @@ function eventReset2() { const n = EV.night, a = allies.splice(0); eventReset();
 // ---- askerler ----
 const allies = [];
 function recruit(i) {
-  const g = humanoid({ skin: 0xc99a74, cloth: NATIONS[P.nation].color, weapon: i % 3 === 2 ? 'mace' : 'sword', helm: 1, wtier: 1 }), a = { g, i, walk: rand(0, 6), cd: rand(0.5, 2), dead: 0, sw: 0 }; g.position.set(rand(-2.5, 2.5), 0, TOWN - 3 + i * 1.3); g.position.y = groundY(g.position.x, g.position.z); scene.add(g); allies.push(a);
+  const ork = MAP.own === 'karakurt' || !MAP.own && i % 2, g = humanoid({ skin: ork ? KURT_SKIN : 0xc99a74, kurt: !!ork, cloth: nationNow.own, weapon: i % 3 === 2 ? 'mace' : 'sword', helm: 1, wtier: 1 }), a = { g, i, walk: rand(0, 6), cd: rand(0.5, 2), dead: 0, sw: 0 }; g.position.set(rand(-2.5, 2.5), 0, TOWN - 3 + i * 1.3); g.position.y = groundY(g.position.x, g.position.z); scene.add(g); allies.push(a);
 }
 function fallAlly(a, x, z) { if (a.dead) return; a.dead = 0.001; const p = a.g.position, d = Math.hypot(p.x - x, p.z - z) || 1; a.vx = (p.x - x) / d * 7; a.vz = (p.z - z) / d * 7; a.vy = 6; burst(dq.set(p.x, p.y + 1, p.z), 0xff7a2a, 8, 4); }
 function updateAllies(dt) {
@@ -228,12 +228,12 @@ function updateAllies(dt) {
 }
 
 // ---- savaş borusu ----
-const HORN_AT = { x: 5.4, z: 3.6 };
+const HORN_AT = PK ? { x: 0, z: 999 } : { x: 5.4, z: 3.6 };
 {
   const g = new THREE.Group(); g.position.set(HORN_AT.x, groundY(HORN_AT.x, HORN_AT.z), HORN_AT.z); g.rotation.y = 2.2;
   add(g, cached('boru', () => [P_(cyl(0.5, 0.6, 0.24, 8), 0x776a63, K.rock, [0, 0.12, 0]), ...[-0.55, 0.55].map(x => P_(cyl(0.06, 0.08, 1.5, 7), 0x5a3a24, K.wood, [x * 0.6, 0.85, 0], [0, 0, x * 0.25])), P_(horn([[-1, 1.75, 0], [-0.4, 1.45, 0], [0.4, 1.5, 0], [1.1, 2.15, 0]], 0.27, t => 0.22 + t * t, 18, 10), HORN, K.leather), P_(torus(0.27, 0.035), GOLD, K.metal, [1.08, 2.13, 0], [0, 1.57, 0.85]), P_(torus(0.13, 0.03), GOLD, K.metal, [0.1, 1.45, 0], [0, 1.57, 0]), P_(torus(0.09, 0.025), GOLD, K.metal, [-0.62, 1.55, 0], [0, 1.57, 0])]), multi()); scene.add(g); solidCircle(HORN_AT.x, HORN_AT.z, 0.55, 2);
 }
-const nearHorn = () => !evOn() && Math.hypot(HORN_AT.x - pl.pos.x, HORN_AT.z - pl.pos.z) < 2.6;
+const nearHorn = () => !PK && !evOn() && Math.hypot(HORN_AT.x - pl.pos.x, HORN_AT.z - pl.pos.z) < 2.6;
 
 // ---- her kare ----
 function updateEvent(dt) {

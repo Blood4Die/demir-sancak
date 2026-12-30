@@ -25,16 +25,16 @@ async function netInit() {
     for (const f of ['app', 'auth', 'database']) await loadScript(FB_SDK + f + '-compat.js');
     firebase.initializeApp(FB_CONF); NET.auth = firebase.auth(); NET.auth.languageCode = 'tr'; NET.db = fbBackend(firebase.database()); NET.ready = true;
     NET.auth.onAuthStateChanged(u => netUser(u)); authUi();
-  } catch (e) { NET.ready = false; authUi(); } // internet ya da izin yoksa oyun tek kişilik sürer
+  } catch (e) { NET.ready = false; authUi(); autoEnter('yerel'); } // internet ya da izin yoksa oyun tek kişilik sürer
 }
 async function netUser(u) {
   if (NET.on || mode !== 'menu') { if (!u) netKick('Hesaptan çıkıldı.'); return; }
-  NET.user = u ? { uid: u.uid, mail: u.email } : null; NET.uid = u ? u.uid : null; NET.loaded = !u; authUi(); if (!u) return renderMenu();
+  NET.user = u ? { uid: u.uid, mail: u.email } : null; NET.uid = u ? u.uid : null; NET.loaded = !u; authUi(); if (!u) { renderMenu(); return autoEnter('yerel'); }
   try { // bulut ile bu cihazdaki kopyadan yenisi geçerli
     const c = await NET.db.get('saves/' + u.uid); if (c && c.d) { const here = loadSave(), there = JSON.parse(c.d); if (!here || (there.ts || 0) > (here.ts || 0)) { saveMem[saveKey()] = c.d; try { localStorage.setItem(saveKey(), c.d); } catch (e) { } } }
     NET.loaded = true;
   } catch (e) { NET.loaded = false; authMsg('Bulut kaydın okunamadı. Sayfayı yenileyip tekrar dene.'); }
-  authUi(); renderMenu(); chanUi(); chanCount();
+  authUi(); renderMenu(); chanUi(); chanCount(); autoEnter(u.uid);
 }
 let flushT = 0;
 function netFlush(force) { // karakteri buluta yazar: en çok 20 saniyede bir
@@ -64,8 +64,9 @@ $('bmove').onclick = () => { const g = loadSave(SAVE_KEY); if (!g || !NET.user |
 const CHKEY = 'demir-sancak-kanal'; NET.chan = 1; NET.tk = 0; NET.count = {};
 try { NET.chan = clamp(+localStorage.getItem(CHKEY) || 1, 1, CHANNELS); } catch (e) { }
 const others = o => Object.keys(o || {}).filter(k => k !== NET.uid).length, chanFull = i => (NET.count[i] || 0) >= ROOM_MAX;
+const roomK = (i, m) => (m || (mode === 'menu' ? MAPS[(loadSave() || { map: 'maradon' }).map] : MAP)).k + i; // her haritanın kanalları ayrı
 async function chanCount() { // kanallardaki oyuncu sayısı
-  if (!NET.user || !NET.db) return; try { for (let i = 1; i <= CHANNELS; i++) NET.count[i] = others(await NET.db.get('rooms/k' + i + '/players')); } catch (e) { return; } chanUi(); if (panel === 'net' && document.activeElement.tagName !== 'INPUT') renderPanel();
+  if (!NET.user || !NET.db) return; try { for (let i = 1; i <= CHANNELS; i++) NET.count[i] = others(await NET.db.get('rooms/' + roomK(i) + '/players')); } catch (e) { return; } chanUi(); if (panel === 'net' && document.activeElement.tagName !== 'INPUT') renderPanel();
 }
 function setChan(i) { NET.chan = i; try { localStorage.setItem(CHKEY, i); } catch (e) { } chanUi(); }
 function chanUi() { $('chans').replaceChildren(...Array.from({ length: CHANNELS }, (_, k) => { const i = k + 1, n = NET.count[i], b = el('button', { type: 'button', className: NET.chan === i ? 'on' : '', onclick: () => setChan(i) }, el('strong', { textContent: 'Kanal ' + i }), el('span', { textContent: n === undefined ? '…' : chanFull(i) ? 'Dolu' : n + ' / ' + ROOM_MAX + ' oyuncu' })); b.setAttribute('aria-pressed', NET.chan === i); return b; })); }
@@ -78,11 +79,11 @@ const roomPath = (...p) => ['rooms', NET.room, ...p].join('/');
 async function netStart() { // menüden oyuna giriş
   if (!NET.user) return startGame(); if (NET.busy) return; if (!NET.loaded) return authMsg('Bulut kaydın okunmadan girilemez. Sayfayı yenile.');
   NET.busy = true; authMsg('Bağlanılıyor: Kanal ' + NET.chan, 'dim'); let ok = false;
-  try { await Promise.race([joinRoom(NET.chan), new Promise((_, no) => setTimeout(() => no(new Error('zaman')), 12000))]); ok = true; authMsg(''); } catch (e) { NET.tk++; netLeave(); authMsg(e.message === 'dolu' ? 'Kanal ' + NET.chan + ' dolu, diğer kanalı seç.' : ''); if (e.message === 'dolu' && mode === 'menu') { NET.busy = false; chanCount(); return; } }
+  try { await Promise.race([joinRoom(NET.chan), new Promise((_, no) => setTimeout(() => no(new Error('zaman')), 12000))]); ok = true; authMsg(''); } catch (e) { NET.tk++; netLeave(); authMsg(e.message === 'dolu' ? 'Kanal ' + NET.chan + ' dolu, diğer kanalı seç.' : ''); if (e.message === 'dolu' && mode === 'menu') { gateDone(); NET.busy = false; chanCount(); return; } }
   NET.busy = false; startGame(); if (ok) netEnter(); else log('Sunucuya bağlanılamadı, tek başına oynuyorsun. Kaydın bu cihazda.', 'bad');
 }
 async function joinRoom(ch) {
-  const db = NET.db, me = NET.uid, tk = ++NET.tk, room = 'k' + ch; if (others(await db.get('rooms/' + room + '/players')) >= ROOM_MAX) throw new Error('dolu'); if (tk !== NET.tk) return; NET.roomName = 'Kanal ' + ch;
+  const db = NET.db, me = NET.uid, tk = ++NET.tk, room = roomK(ch, MAP); if (others(await db.get('rooms/' + room + '/players')) >= ROOM_MAX) throw new Error('dolu'); if (tk !== NET.tk) return; NET.roomName = MAP.name + ', Kanal ' + ch;
   NET.room = room; NET.join = 0; const mine = roomPath('players', me), sess = 'sess/' + me; NET.boxes = ['sig/' + room + '/' + me, 'relay/' + room + '/' + me];
   await db.set(sess, NET.sid); for (const b of NET.boxes) await db.del(b);
   const put = async () => { for (const p of [mine, ...NET.boxes]) await db.gone(p); await db.set(mine, { n: P.name, c: P.cls, na: P.nation, l: P.lvl, s: NET.sid, j: NET.join || db.now }); }; await put(); if (tk !== NET.tk) { db.del(mine).catch(() => { }); return; } // zaman aşımından sonra geç gelen bağlantı

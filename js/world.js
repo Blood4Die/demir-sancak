@@ -7,10 +7,10 @@ function noise(x, z) {
   return lerp(lerp(hash(xi, zi), hash(xi + 1, zi), u), lerp(hash(xi, zi + 1), hash(xi + 1, zi + 1), u), v);
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const zAt = id => ZONES.find(q => q.id === id), ZB = zAt('bataklik'), ZC = zAt('col'), ZI = zAt('buz'), ZY = zAt('yanar'), ZH = zAt('harabe'), ZV = zAt('vadi'), LAIRS = ZONES.filter(q => q.boss);
-const near01 = (q, x, z, a = 0.75, b = 1.25) => 1 - smooth(q.r * a, q.r * b, Math.hypot(x - q.x, z - q.z)); // bölgenin içinde 1, dışında 0
+const ZB = zAt('bataklik'), ZC = zAt('col'), ZI = zAt('buz'), ZY = zAt('yanar'), ZH = zAt('harabe'), ZV = zAt('vadi'), ZF = zAt('orman') || zAt('kara'), RIM = MAP.rim, CAMPS = Object.values(MAP.camps || {}), PK = !!MAP.pk, LAIRS = ZONES.filter(q => q.boss);
+const near01 = (q, x, z, a = 0.75, b = 1.25) => !q ? 0 : 1 - smooth(q.r * a, q.r * b, Math.hypot(x - q.x, z - q.z)); // bölgenin içinde 1, dışında 0
 function rawHeight(x, z) {
-  let h = noise(x / 34 + 9, z / 34 + 4) * 9 + noise(x / 12, z / 12) * 1.6 - 4;
+  let h = noise(x / 34 + 9 + MAP.seed * 37, z / 34 + 4) * 9 + noise(x / 12, z / 12) * 1.6 - 4;
   h *= smooth(TOWN + 3, TOWN + 32, Math.max(Math.abs(x), Math.abs(z)));
   let k = near01(ZB, x, z); if (k) h = lerp(h, noise(x / 11, z / 11) * 3.4 - 3, k); // bataklık: çukurlar suyun altında kalır
   k = near01(ZC, x, z); if (k) h = lerp(h, 1 + Math.sin(x * 0.11 + Math.sin(z * 0.05) * 2) * 1.5 + noise(x / 20, z / 20) * 3, k); // kumullar
@@ -18,27 +18,28 @@ function rawHeight(x, z) {
   k = near01(ZY, x, z); if (k) h = lerp(h, noise(x / 13 + 30, z / 13) * 4.4 - 3.4, k);
   k = near01(ZH, x, z, 0.8, 1.4); if (k) h = lerp(h, 3 + noise(x / 18, z / 18), k);
   k = near01(ZV, x, z, 0.3, 1.2); if (k) h = lerp(h, h * 0.4 - 2, k);
-  for (const q of LAIRS) h = lerp(q.id === 'magara' ? -3 : q.id === 'saray' ? 5 : q.id === 'taht' ? 9 : -0.6, h, smooth(17, 30, Math.hypot(x - q.x, z - q.z)));
-  h += Math.pow(smooth(352, 412, Math.hypot(x, z)), 1.4) * 46 * (0.7 + noise(x / 15, z / 15) * 0.6);
+  for (const q of LAIRS) h = lerp(q.h, h, smooth(17, 30, Math.hypot(x - q.x, z - q.z)));
+  for (const q of CAMPS) h = lerp(2.5, h, smooth(q.r + 4, q.r + 20, Math.hypot(x - q.x, z - q.z)));
+  h += Math.pow(smooth(RIM, RIM + 60, Math.hypot(x, z)), 1.4) * 46 * (0.7 + noise(x / 15, z / 15) * 0.6);
   return h;
 }
 // Yollar: kapılardan bölgelere giden kırık çizgiler
-const ROADS = [[[0, 40], [0, 160], [0, 250]], [[0, -40], [0, -128], [-34, -162], [0, -205], [0, -300]], [[40, 0], [112, 5], [150, 60], [232, 146]], [[150, 40], [190, -60], [236, -144]], [[-40, 0], [-112, 5], [-150, 60], [-232, 146]], [[-150, 40], [-190, -60], [-236, -144]]].flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b]));
+const ROADS = MAP.roads.flatMap(l => l.slice(1).map((b, i) => [...l[i], ...b]));
 const onRoad = (x, z) => {
-  const r = Math.max(Math.abs(x), Math.abs(z)); if (r < TOWN) return Math.min(Math.abs(x), Math.abs(z)) < 3 || Math.hypot(x, z) < 11;
+  const r = Math.max(Math.abs(x), Math.abs(z)); if (r < TOWN && !PK) return Math.min(Math.abs(x), Math.abs(z)) < 3 || Math.hypot(x, z) < 11;
   const w = Math.sin((x + z) * 0.06) * 2.5 * smooth(TOWN, TOWN + 15, r), X = x + w, Z = z + w; for (const [a, b, c, d] of ROADS) { if (X < Math.min(a, c) - 3 || X > Math.max(a, c) + 3 || Z < Math.min(b, d) - 3 || Z > Math.max(b, d) + 3) continue; const u = c - a, v = d - b, t = clamp(((X - a) * u + (Z - b) * v) / (u * u + v * v), 0, 1); if (Math.hypot(X - a - u * t, Z - b - v * t) < 2.7) return true; } return false;
 };
 const RGB = {}, rgb = h => RGB[h] || (RGB[h] = new THREE.Color(h));
-const zoneTint = { orman: 0x3f5a2c, mezar: 0x676153, sinir: 0x9a5c38, vadi: 0x8f7a48, bataklik: 0x37432a, col: 0xb4824a, buz: 0x9fb0c4, yanar: 0x33261f, harabe: 0x6d6672 }, tintZones = ZONES.filter(q => zoneTint[q.id]);
+const zoneTint = { orman: 0x3f5a2c, mezar: 0x676153, sinir: 0x9a5c38, vadi: 0x8f7a48, bataklik: 0x37432a, col: 0xb4824a, buz: 0x9fb0c4, yanar: 0x33261f, harabe: 0x6d6672, kara: 0x2f4426, karakol: 0x8a5a3c, meydan: 0x5a2c26 }, tintZones = ZONES.filter(q => zoneTint[q.id]);
 function groundColor(x, z) {
-  const c = new THREE.Color(0x72883a), n = noise(x / 9 + 50, z / 9);
+  const c = new THREE.Color(MAP.ground), n = noise(x / 9 + 50, z / 9);
   const mix = (hex, t) => { if (t > 0) c.lerp(rgb(hex), Math.min(t, 1)); };
-  mix(0xa89c46, n * 0.75);
+  mix(MAP.dry, n * 0.75);
   for (const o of tintZones) mix(zoneTint[o.id], 1 - smooth(o.r * 0.7, o.r * 1.5, Math.hypot(x - o.x, z - o.z)));
-  for (const q of LAIRS) mix({ magara: 0x4d403a, yuva: 0x2a2632, taht: 0x7fa4c4, saray: 0x3a2a3c }[q.id], 1 - smooth(16, 30, Math.hypot(x - q.x, z - q.z)));
-  if (Math.max(Math.abs(x), Math.abs(z)) < TOWN + 1) mix(0x97895a, 0.6);
+  for (const q of LAIRS) mix({ magara: 0x4d403a, yuva: 0x2a2632, taht: 0x7fa4c4, saray: 0x3a2a3c, kan: 0x3a1416 }[q.id], 1 - smooth(16, 30, Math.hypot(x - q.x, z - q.z)));
+  if (!PK && Math.max(Math.abs(x), Math.abs(z)) < TOWN + 1) mix(MAP.town, 0.6); for (const q of CAMPS) mix(0x7a6248, 1 - smooth(q.r - 3, q.r + 8, Math.hypot(x - q.x, z - q.z)));
   if (onRoad(x, z)) mix(0xb08a5e, 0.9);
-  mix(0x7a5a58, smooth(355, 392, Math.hypot(x, z)));
+  mix(0x7a5a58, smooth(RIM + 3, RIM + 40, Math.hypot(x, z)));
   return c;
 }
 const SIZE = 880, SEG = 293, CELL = SIZE / SEG, heights = new Float32Array((SEG + 1) * (SEG + 1)), CT = 880;
@@ -46,8 +47,8 @@ const colorTex = (() => { // zemin rengi + (alfa) çim yoğunluğu
   const d = new Uint8Array(CT * CT * 4);
   for (let j = 0; j < CT; j++) for (let i = 0; i < CT; i++) {
     const x = ((i + 0.5) / CT - 0.5) * SIZE, z = (0.5 - (j + 0.5) / CT) * SIZE, c = groundColor(x, z), r = Math.max(Math.abs(x), Math.abs(z)), R = Math.hypot(x, z);
-    let g = onRoad(x, z) ? 0 : r < TOWN + 1 ? 0.12 : 0.95; if (R > 368) g = 0; for (const q of LAIRS) if (Math.hypot(x - q.x, z - q.z) < 27) g = 0;
-    for (const q of tintZones) if (g && Math.hypot(x - q.x, z - q.z) < q.r * 1.1) g *= { mezar: 0.4, sinir: 0.35, orman: 0.75, vadi: 0.6, bataklik: 0.7, col: 0.06, buz: 0.05, yanar: 0, harabe: 0.4 }[q.id];
+    let g = onRoad(x, z) ? 0 : r < TOWN + 1 ? 0.12 : 0.95; if (R > RIM + 16) g = 0; for (const q of CAMPS) if (Math.hypot(x - q.x, z - q.z) < q.r) g = 0.08; for (const q of LAIRS) if (Math.hypot(x - q.x, z - q.z) < 27) g = 0;
+    for (const q of tintZones) if (g && Math.hypot(x - q.x, z - q.z) < q.r * 1.1) g *= { mezar: 0.4, sinir: 0.35, orman: 0.75, vadi: 0.6, bataklik: 0.7, col: 0.06, buz: 0.05, yanar: 0, harabe: 0.4, kara: 0.8, karakol: 0.35, meydan: 0.3 }[q.id];
     d.set([c.r * 255, c.g * 255, c.b * 255, g * 255], (j * CT + i) * 4);
   }
   const t = new THREE.DataTexture(d, CT, CT, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -129,15 +130,16 @@ function floorY(p) { let y = groundY(p.x, p.z); for (const b of boxes) if (b.top
 const solidCircle = (x, z, r, h = 6) => { const c = { x, z, r, top: groundY(x, z) + h }, m = r + 1.6; circles.push(c); for (let i = Math.floor((x - m) / GRID); i <= Math.floor((x + m) / GRID); i++) for (let j = Math.floor((z - m) / GRID); j <= Math.floor((z + m) / GRID); j++) { const k = i * 4096 + j; if (!cgrid.has(k)) cgrid.set(k, []); cgrid.get(k).push(c); } };
 const solidBox = (x, z, w, d, h) => boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, top: groundY(x, z) + h });
 
-const inTown = p => Math.abs(p.x) < TOWN && Math.abs(p.z) < TOWN;
+// Güvenli yer: kasaba, cephede kendi ırkının kampı
+const inTown = (p, nat) => { if (!PK) return Math.abs(p.x) < TOWN && Math.abs(p.z) < TOWN; const q = MAP.camps[nat || myNat()]; return Math.hypot(p.x - q.x, p.z - q.z) < q.r; };
 
 // ---- sancaklar ve ateşler ----
 const flags = [], fires = [], smokes = [], DS = { side: THREE.DoubleSide };
 const nationMat = newMat(0xb3262e, DS, 'cloth', 'FLAG'), enemyMat = newMat(0x1f7a8c, DS, 'cloth', 'FLAG'), roofMat = newMat(0xb3262e, {}, 'roof'), awnMat = newMat(0xb3262e, {}, 'cloth');
-const nationNow = { own: NATIONS.akdogan.color, enemy: NATIONS.karakurt.color };
-function setNation(n) {
-  nationNow.own = NATIONS[n].color; nationNow.enemy = NATIONS[NATIONS[n].enemy].color;
-  for (const m of [nationMat, roofMat, awnMat]) m.color.set(nationNow.own); roofMat.color.multiplyScalar(0.8); enemyMat.color.set(nationNow.enemy);
+const nationNow = { own: 0, enemy: 0 };
+function setNation(n) { // yurtta bayrak yurdun sahibinin, Maradon'da şehrin, cephede oyuncunun ırkının
+  const o = MAP.own || (PK ? n : null), a = o ? NATIONS[o].color : MAP.flag, e = o ? NATIONS[NATIONS[o].enemy].color : MAP.foe; nationNow.own = a; nationNow.enemy = e;
+  nationMat.color.set(a); awnMat.color.set(a); roofMat.color.set(o ? a : MAP.roof).multiplyScalar(0.8); enemyMat.color.set(e);
   if (setNation.after) setNation.after();
 }
 function flag(parent, x, y, z, m, s = 1) {
@@ -162,8 +164,9 @@ const gable = (w, h, d) => { // beşik çatı
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T.flat().flatMap(i => P[i]), 3)); g.computeVertexNormals(); return g;
 };
 const WINDOW = new THREE.MeshBasicMaterial({ color: 0xffc766 });
-{
-  const STONE = 0x9a8c80, DARK = 0x776a63, WOOD = 0x6a4630, IRON = 0x3b3a40, t = new THREE.Group();
+KIND[MAP.stone] = KIND[MAP.dark] = 'stone';
+if (!PK) {
+  const STONE = MAP.stone, DARK = MAP.dark, WOOD = 0x6a4630, IRON = 0x3b3a40, t = new THREE.Group();
   const lantern = (x, y, z) => { add(t, box(0.05, 0.05, 0.05), IRON, x, y + 0.28, z); add(t, cyl(0.03, 0.15, 0.12, 6), IRON, x, y + 0.2, z); add(t, box(0.16, 0.24, 0.16), WINDOW, x, y, z); add(t, box(0.22, 0.05, 0.22), IRON, x, y - 0.14, z); const g = glow(0xffa04a, 1.7, 0.5); g.position.set(x, y, z); scene.add(g); };
   const wall = (x, z, w, d) => {
     add(t, box(w, 5, d), STONE, x, 2.5, z); add(t, box(w + 0.3, 0.7, d + 0.3), DARK, x, 0.35, z); add(t, box(w + 0.24, 0.28, d + 0.24), DARK, x, 4.85, z); solidBox(x, z, w, d, 5);
@@ -175,6 +178,7 @@ const WINDOW = new THREE.MeshBasicMaterial({ color: 0xffc766 });
     add(t, cyl(r, r * 1.1, h, 14), STONE, x, h / 2, z); add(t, cyl(r * 1.16, r * 1.22, 0.8, 14), DARK, x, 0.4, z); add(t, cyl(r * 1.24, r * 1.02, 0.7, 14), DARK, x, h - 0.25, z); add(t, cyl(r * 1.24, r * 1.24, 0.5, 14), STONE, x, h + 0.3, z);
     add(t, cone(r * 1.5, r * 2.1, 14), roofMat, x, h + 0.55 + r * 1.05, z); add(t, cyl(0.03, 0.05, 1.1, 5), IRON, x, h + 0.9 + r * 2.1, z); add(t, ball(0.11, 7, 5), 0x9aa0a8, x, h + 1.4 + r * 2.1, z);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.78, b = add(t, box(0.24, 0.95, 0.3), i % 2 ? WINDOW : 0x2a2228, x + Math.sin(a) * r * 0.99, h * 0.7, z + Math.cos(a) * r * 0.99); b.rotation.y = a; }
+    if (MAP.own === 'karakurt') for (let i = 0; i < 6; i++) { const a = i * 1.047, q = add(t, cone(0.24, 2.2, 6), 0x2e2628, x + Math.sin(a) * r * 1.35, h + 0.9, z + Math.cos(a) * r * 1.35); q.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); }
     solidCircle(x, z, r * 1.1, h);
   };
   for (const s of [-1, 1]) for (const q of [-1, 1]) {
@@ -277,38 +281,38 @@ function jag(r, h, n, seed) { // sarkık dallı çam katmanı
 function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.8 + 0.4 * hash(Math.round(x * 50) + seed, Math.round(y * 50) * 3 + Math.round(z * 50) * 7); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; }
 {
   const pines = [], oaks = [], dead = [], rocks = [], flowers = [], bushes = [];
-  let s = 1; const R = () => hash(s++, 7.3);
-  const free = (x, z, m) => Math.max(Math.abs(x), Math.abs(z)) > TOWN + 6 && !onRoad(x, z) && LAIRS.every(q => Math.hypot(x - q.x, z - q.z) > 24) && Math.hypot(x, z) < 385 && cellAt(x, z).every(c => Math.hypot(c.x - x, c.z - z) > m);
+  let s = 1 + MAP.seed * 20011; const SPAN = (RIM + 18) * 2, R = () => hash(s++, 7.3);
+  const free = (x, z, m) => (PK || Math.max(Math.abs(x), Math.abs(z)) > TOWN + 6) && CAMPS.every(q => Math.hypot(x - q.x, z - q.z) > q.r + 5) && !onRoad(x, z) && LAIRS.every(q => Math.hypot(x - q.x, z - q.z) > 24) && Math.hypot(x, z) < RIM + 33 && cellAt(x, z).every(c => Math.hypot(c.x - x, c.z - z) > m);
   const zoneAt = (x, z) => ZONES.find(q => Math.hypot(x - q.x, z - q.z) < q.r * 1.15);
   for (let i = 0; i < 2600 && pines.length + oaks.length + dead.length < 760; i++) {
-    const wood = i < 230, snow = i >= 230 && i < 330, bog = i >= 330 && i < 420, x = wood ? -112 + (R() - 0.5) * 110 : snow ? ZI.x + (R() - 0.5) * 130 : bog ? ZB.x + (R() - 0.5) * 125 : (R() - 0.5) * 740, z = wood ? 5 + (R() - 0.5) * 110 : snow ? ZI.z + (R() - 0.5) * 130 : bog ? ZB.z + (R() - 0.5) * 125 : (R() - 0.5) * 740;
+    const wood = ZF && i < 230, snow = ZI && i >= 230 && i < 330, bog = ZB && i >= 330 && i < 420, x = wood ? ZF.x + (R() - 0.5) * 110 : snow ? ZI.x + (R() - 0.5) * 130 : bog ? ZB.x + (R() - 0.5) * 125 : (R() - 0.5) * SPAN, z = wood ? ZF.z + (R() - 0.5) * 110 : snow ? ZI.z + (R() - 0.5) * 130 : bog ? ZB.z + (R() - 0.5) * 125 : (R() - 0.5) * SPAN;
     const q = zoneAt(x, z)?.id;
-    if (!free(x, z, 3.4) || q === 'col' || (!wood && !snow && !bog && q && q !== 'orman' && R() < 0.85)) continue;
+    if (!free(x, z, 3.4) || q === 'col' || (!wood && !snow && !bog && q && q !== ZF?.id && R() < 0.85)) continue;
     const e = { x, y: groundY(x, z) - 0.1, z, s: 0.8 + R() * 0.75, ry: R() * 6, ice: q === 'buz' };
-    (['mezar', 'sinir', 'yanar', 'harabe', 'bataklik'].includes(q) ? dead : q !== 'buz' && !wood && R() < 0.45 ? oaks : pines).push(e); solidCircle(x, z, 0.42 * e.s, 5);
+    (PK && R() < 0.8 || ['mezar', 'sinir', 'yanar', 'harabe', 'bataklik', 'karakol', 'meydan'].includes(q) ? dead : q !== 'buz' && !wood && R() < 0.45 ? oaks : pines).push(e); solidCircle(x, z, 0.42 * e.s, 5);
   }
   const bark = newMat(0xffffff, VC, 'wood'), leaf = newMat(0xffffff, VC, 'leaf', 'WIND');
   const col = (a, seed) => (e, i) => ({ ...e, c: e.ice ? (i % 3 ? 0xc4d6e2 : 0x9ab8c8) : a[Math.floor(hash(i, seed) * a.length)] });
   const roots = (r, n = 4) => Array.from({ length: n }, (_, i) => ({ g: cone(r * 0.55, r * 3.4, 5), p: [Math.cos(i * 6.28 / n) * r * 0.9, 0.12, Math.sin(i * 6.28 / n) * r * 0.9], r: [Math.sin(i * 6.28 / n) * 0.75, 0, -Math.cos(i * 6.28 / n) * -0.75] }));
   instanced(bake([{ g: cyl(0.1, 0.34, 6, 8), p: [0, 3, 0] }, ...roots(0.34)]), bark, pines.map(e => ({ ...e, c: 0x6a4732 })), true, 190, bake([{ g: cyl(0.12, 0.36, 3, 5, true), p: [0, 1.5, 0] }]));
-  instanced(bake([0, 1, 2, 3, 4, 5].map(k => { const r = 2.15 - k * 0.33, y = 1.75 + k * 0.95, h = 1.75 - k * 0.08; return { g: jag(r, h, 7, k), p: [0, y + h / 2 - 0.4, 0], r: [0, k * 0.7, 0], f: (x, yy, z) => (0.5 + 0.62 * Math.min(1, Math.hypot(x, z) / r)) * (0.78 + k * 0.07) }; })), leaf, pines.map(col([0x3f6a3a, 0x4c7a3a, 0x37603c, 0x5f8038, 0x4c7a3a, 0xb0702c], 3)), true, 190,
+  instanced(bake([0, 1, 2, 3, 4, 5].map(k => { const r = 2.15 - k * 0.33, y = 1.75 + k * 0.95, h = 1.75 - k * 0.08; return { g: jag(r, h, 7, k), p: [0, y + h / 2 - 0.4, 0], r: [0, k * 0.7, 0], f: (x, yy, z) => (0.5 + 0.62 * Math.min(1, Math.hypot(x, z) / r)) * (0.78 + k * 0.07) }; })), leaf, pines.map(col(MAP.leaf || [0x3f6a3a, 0x4c7a3a, 0x37603c, 0x5f8038, 0x4c7a3a, 0xb0702c], 3)), true, 190,
     bake([0, 1, 2, 3].map(k => { const r = 2.1 - k * 0.5, h = 2.3 - k * 0.12; return { g: new THREE.ConeGeometry(r, h, 7, 1, true), p: [0, 2.1 + k * 1.42 + h / 2 - 0.6, 0], r: [0, k * 0.7, 0], f: (x, yy, z) => (0.5 + 0.55 * Math.min(1, Math.hypot(x, z) / r)) * (0.78 + k * 0.1) }; })));
   instanced(bake([{ g: cyl(0.17, 0.36, 2.9, 8), p: [0, 1.4, 0] }, { g: cyl(0.07, 0.14, 1.7, 6), p: [0.45, 3, 0.1], r: [0, 0, -0.7] }, { g: cyl(0.06, 0.13, 1.6, 6), p: [-0.4, 2.9, -0.2], r: [0.3, 0, 0.75] }, ...roots(0.36, 5)]), bark, oaks.map(e => ({ ...e, c: 0x7a5c48 })), true, 190, bake([{ g: cyl(0.18, 0.38, 3, 5, true), p: [0, 1.5, 0] }]));
-  instanced(bake([[0, 4.5, 0, 1.55], [1.2, 3.7, 0.3, 1.1], [-1.15, 3.6, -0.3, 1.15], [0.2, 3.7, 1.15, 1.05], [-0.1, 3.8, -1.2, 1.1], [0.6, 5.2, -0.5, 0.9]].map(([x, y, z, r], k) => ({ g: lump(r, k + 1), p: [x, y, z], s: [1, 0.85, 1], f: (a, b) => 0.45 + 0.65 * smooth(2.6, 5.6, b) }))), leaf, oaks.map(col([0xa8a03a, 0xc98a34, 0x8a9a3c, 0xd0702e, 0x7a963e], 5)), true, 190, bake([[0, 4.5, 0, 1.55], [1.2, 3.7, 0.3, 1.1], [-1.15, 3.6, -0.3, 1.15], [0.2, 3.7, 1.15, 1.05], [-0.1, 3.8, -1.2, 1.1], [0.6, 5.2, -0.5, 0.9]].map(([x, y, z, r], k) => ({ g: lump(r * 1.12, k + 1, 0), p: [x, y, z], s: [1, 0.85, 1], f: (a, b) => 0.45 + 0.65 * smooth(2.6, 5.6, b) }))));
+  instanced(bake([[0, 4.5, 0, 1.55], [1.2, 3.7, 0.3, 1.1], [-1.15, 3.6, -0.3, 1.15], [0.2, 3.7, 1.15, 1.05], [-0.1, 3.8, -1.2, 1.1], [0.6, 5.2, -0.5, 0.9]].map(([x, y, z, r], k) => ({ g: lump(r, k + 1), p: [x, y, z], s: [1, 0.85, 1], f: (a, b) => 0.45 + 0.65 * smooth(2.6, 5.6, b) }))), leaf, oaks.map(col(MAP.leaf || [0xa8a03a, 0xc98a34, 0x8a9a3c, 0xd0702e, 0x7a963e], 5)), true, 190, bake([[0, 4.5, 0, 1.55], [1.2, 3.7, 0.3, 1.1], [-1.15, 3.6, -0.3, 1.15], [0.2, 3.7, 1.15, 1.05], [-0.1, 3.8, -1.2, 1.1], [0.6, 5.2, -0.5, 0.9]].map(([x, y, z, r], k) => ({ g: lump(r * 1.12, k + 1, 0), p: [x, y, z], s: [1, 0.85, 1], f: (a, b) => 0.45 + 0.65 * smooth(2.6, 5.6, b) }))));
   const db = [{ g: cyl(0.12, 0.36, 4.2, 7), p: [0, 2, 0] }, ...roots(0.34)]; [[0.7, 2.6, 0.9, 1.9], [-0.7, 3, -1, 1.7], [0.2, 3.6, 0.55, 1.5], [-0.3, 2.3, -0.7, 1.2], [0.4, 3.9, -0.4, 1.1]].forEach(([x, y, a, l], i) => { db.push({ g: cyl(0.025, 0.1, l, 5), p: [Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, (i % 2 ? 1 : -1) * 0.12], r: [(i % 2 ? 1 : -1) * 0.3, 0, -a] }, { g: cyl(0.01, 0.04, l * 0.6, 4), p: [Math.sin(a) * l * 0.95, y + Math.cos(a) * l * 0.8 + 0.25, (i % 2 ? 1 : -1) * 0.25], r: [0, 0, -a * 0.35] }); });
   instanced(bake(db), bark, dead.map(e => ({ ...e, c: 0x5d4f48 })));
 
   for (let i = 0; i < 820; i++) {
-    const x = (R() - 0.5) * 740, z = (R() - 0.5) * 740, e = { x, z, s: 0.35 + R() * R() * 2, ry: R() * 6, rx: R() };
+    const x = (R() - 0.5) * SPAN, z = (R() - 0.5) * SPAN, e = { x, z, s: 0.35 + R() * R() * 2, ry: R() * 6, rx: R() };
     if (!free(x, z, e.s + 1.5)) continue;
     e.y = groundY(x, z) + e.s * 0.15; { const q = zoneAt(x, z)?.id; e.c = q === 'col' ? 0xc8945a : q === 'yanar' ? 0x4a3a36 : q === 'buz' ? 0xb8ccd8 : q === 'bataklik' ? 0x5a6048 : pick([0x9c9088, 0x8a7f77, 0xab9c8c]); } rocks.push(e); if (e.s > 0.7) solidCircle(x, z, e.s * 0.85, e.s);
   }
   instanced(bake([{ g: lump(1, 3), s: [1.1, 0.85, 1] }, { g: lump(0.45, 8), p: [0.95, -0.3, 0.4] }]), newMat(0xffffff, VC, 'rock'), rocks, true, 95, bake([{ g: lump(1, 3, 0), s: [1.15, 0.9, 1.05] }]));
-  for (let i = 0; i < 1000; i++) { const x = (R() - 0.5) * 720, z = (R() - 0.5) * 720, q = zoneAt(x, z)?.id; if (!free(x, z, 1.6) || ['mezar', 'sinir', 'col', 'buz', 'yanar', 'harabe'].includes(q)) continue; bushes.push({ x, y: groundY(x, z) + 0.15, z, s: 0.55 + R() * 0.7, ry: R() * 6 }); }
-  instanced(bake([[0, 0.3, 0, 0.7], [0.55, 0.15, 0.2, 0.5], [-0.45, 0.2, 0.35, 0.55], [0.1, 0.15, -0.5, 0.5]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))), newMat(0xffffff, VC, 'leaf'), bushes.map(col([0x5a7a34, 0x6f8a38, 0x8a8a38, 0x4c6c34], 9)), true, 65, bake([[0, 0.3, 0, 0.8], [0.45, 0.15, 0.2, 0.55]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11, 0), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))));
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 1000; i++) { const x = (R() - 0.5) * SPAN, z = (R() - 0.5) * SPAN, q = zoneAt(x, z)?.id; if (!free(x, z, 1.6) || ['mezar', 'sinir', 'col', 'buz', 'yanar', 'harabe', 'karakol', 'meydan', 'kan'].includes(q)) continue; bushes.push({ x, y: groundY(x, z) + 0.15, z, s: 0.55 + R() * 0.7, ry: R() * 6 }); }
+  instanced(bake([[0, 0.3, 0, 0.7], [0.55, 0.15, 0.2, 0.5], [-0.45, 0.2, 0.35, 0.55], [0.1, 0.15, -0.5, 0.5]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))), newMat(0xffffff, VC, 'leaf'), bushes.map(col(MAP.leaf || [0x5a7a34, 0x6f8a38, 0x8a8a38, 0x4c6c34], 9)), true, 65, bake([[0, 0.3, 0, 0.8], [0.45, 0.15, 0.2, 0.55]].map(([x, y, z, r], k) => ({ g: lump(r, k + 11, 0), p: [x, y, z], f: (a, b) => 0.45 + 0.7 * smooth(-0.3, 0.9, b) }))));
+  for (let i = 0; i < (PK ? 0 : 3600); i++) {
     const a = R() * 6.28, r = TOWN + 3 + R() * 150, x = Math.cos(a) * r, z = Math.sin(a) * r, q = zoneAt(x, z)?.id;
-    if (Math.max(Math.abs(x), Math.abs(z)) < TOWN + 3 || onRoad(x, z) || q === 'mezar' || q === 'magara' || q === 'sinir' || (q !== 'cayir' && noise(x / 10, z / 10) < 0.6)) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) < TOWN + 3 || onRoad(x, z) || ['mezar', 'magara', 'sinir', 'karakol'].includes(q) || (q !== 'cayir' && noise(x / 10, z / 10) < 0.6)) continue;
     flowers.push({ x, y: groundY(x, z), z, s: 0.8 + R() * 0.7, ry: R() * 6, c: [0xffd23f, 0xff7f66, 0xfff2e0, 0xb58cff, 0xff5f7a][Math.floor(noise(x / 14 + 3, z / 14) * 5.99) % 5] });
   }
   const petals = []; for (let i = 0; i < 5; i++) petals.push({ g: ball(0.05, 5, 3), p: [Math.cos(i * 1.257) * 0.055, 0.47, Math.sin(i * 1.257) * 0.055], s: [1, 0.35, 1] });
@@ -316,7 +320,7 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
   instanced(bake([{ g: cyl(0.008, 0.014, 0.46, 4), p: [0, 0.23, 0] }, { g: ball(0.034, 5, 4), c: 0xffb020, p: [0, 0.485, 0] }]), newMat(0xffffff, VC, 'skin'), flowers.map(e => ({ ...e, c: 0x86a848 })), false, 25);
 
   const deco = new THREE.Group(), GRAVE = 0x8d877c;
-  for (let i = 0; i < 52; i++) {
+  if (zAt('mezar')) for (let i = 0; i < 52; i++) {
     const a = R() * 6.28, r = 7 + R() * 34, x = 108 + Math.cos(a) * r, z = 5 + Math.sin(a) * r;
     if (!free(x, z, 1.8)) continue;
     const g = new THREE.Group(); g.position.set(x, groundY(x, z), z); g.rotation.set((R() - 0.5) * 0.28, R() * 0.6, (R() - 0.5) * 0.28);
@@ -325,30 +329,30 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
     add(g, box(1.15, 0.2, 0.5), GRAVE, 0, 0.05, 0); if (i % 4 === 0) { const d = add(g, lump(0.7, i), 0x5f5650, 0, -0.1, 1.1); d.scale.set(0.8, 0.35, 1.4); }
     deco.add(g); solidCircle(x, z, 0.45, 1.2);
   }
-  { // türbe
+  if (zAt('mezar')) { // türbe
     const y = groundY(124, -10), S = 0x7f7a72; add(deco, box(8, 5, 7), S, 124, y + 2, -10); add(deco, box(9, 0.7, 8), S, 124, y + 0.1, -10); add(deco, box(8.8, 0.5, 7.8), S, 124, y + 4.6, -10); add(deco, gable(9.2, 2.6, 8.4), 0x5a5560, 124, y + 4.8, -10);
     for (const o of [-1, 1]) for (const q of [0.38, 1]) add(deco, cyl(0.3, 0.36, 4.4, 10), S, 119.6, y + 2.3, -10 + o * q * 3); add(deco, box(0.3, 3, 1.8), 0x2a2228, 119.95, y + 1.6, -10); solidBox(124, -10, 8.8, 7, 7);
     for (const o of [-1.7, 1.7]) fire(118.6, -10 + o, 0.45, 1.3, false); for (const o of [-1.7, 1.7]) { add(deco, cyl(0.24, 0.14, 0.3, 8), 0x3b3a40, 118.6, groundY(118.6, -10 + o) + 1.2, -10 + o); add(deco, cyl(0.06, 0.1, 1.3, 6), 0x3b3a40, 118.6, groundY(118.6, -10 + o) + 0.6, -10 + o); }
   }
   // goblin çadırları
   const HIDE = newMat(0x9a7248, {}, 'cloth');
-  for (const [x, z] of [[-112, 0], [-120, 12], [-100, 16], [-124, -10], [-96, -14]]) {
+  if (zAt('orman')) for (const [x, z] of [[-112, 0], [-120, 12], [-100, 16], [-124, -10], [-96, -14]]) {
     const y = groundY(x, z), a = Math.atan2(-109 - x, 8 - z); add(deco, cone(2.5, 3.6, 9), HIDE, x, y + 1.6, z);
     for (let i = 0; i < 5; i++) { const p = add(deco, cyl(0.05, 0.07, 1.6, 5), 0x4a3324, x + Math.cos(i * 1.26) * 0.16, y + 3.7, z + Math.sin(i * 1.26) * 0.16); p.rotation.set(Math.sin(i * 1.26) * 0.35, 0, -Math.cos(i * 1.26) * 0.35); }
     const d = add(deco, cone(0.75, 2, 3), 0x2a2228, x + Math.sin(a) * 1.55, y + 0.9, z + Math.cos(a) * 1.55); d.rotation.set(-0.5 * Math.cos(a), a, 0.5 * Math.sin(a)); solidCircle(x, z, 2, 3);
     const px = x + Math.cos(a) * 2.8, pz = z - Math.sin(a) * 2.8, py = groundY(px, pz); add(deco, cyl(0.05, 0.07, 2.2, 6), 0x4a3324, px, py + 1.1, pz); add(deco, ball(0.2, 8, 6), 0xd9d2bd, px, py + 2.25, pz);
   }
-  fire(-109, 8, 1.4);
+  if (zAt('orman')) fire(-109, 8, 1.4); const BORDER = zAt('sinir') || zAt('karakol');
   // sınır: düşman sancakları ve kazıklar
-  for (const [x, z] of [[-14, -78], [14, -78], [-24, -104], [22, -108], [-8, -128], [9, -128]]) { flag(deco, x, groundY(x, z), z, enemyMat, 1.2); solidCircle(x, z, 0.25, 5); }
-  for (let i = 0; i < 26; i++) {
+  if (BORDER) for (const [x, z] of [[-14, -78], [14, -78], [-24, -104], [22, -108], [-8, -128], [9, -128]]) { flag(deco, x, groundY(x, z), z, enemyMat, 1.2); solidCircle(x, z, 0.25, 5); }
+  if (BORDER) for (let i = 0; i < 26; i++) {
     const x = (i - 12.5) * 2.6; if (Math.abs(x) < 6) continue;
     const z = -72 + Math.sin(i) * 0.8, y = groundY(x, z); for (const o of [-0.7, 0, 0.7]) { const m = add(deco, cone(0.17, 3 + hash(i, o), 7), 0x5a3c28, x + o, y + 1.1, z + hash(o, i) * 0.4); m.rotation.x = 0.45 + hash(i, o + 4) * 0.2; } const b = add(deco, cyl(0.09, 0.09, 2.7, 6), 0x4a3324, x, y + 0.9, z + 0.1); b.rotation.z = 1.57; solidCircle(x, z, 0.4, 2);
   }
-  fire(-14, -96, 1.3); fire(16, -92, 1.3);
+  if (BORDER) { fire(-14, -96, 1.3); fire(16, -92, 1.3); }
   // çukur: rünlü dikilitaşlar
   const RUNE = new THREE.MeshBasicMaterial({ color: 0xff7a34 });
-  for (let i = 0; i < 14; i++) {
+  if (zAt('magara')) for (let i = 0; i < 14; i++) {
     const a = i / 14 * 6.28 + 0.22; if (Math.sin(a) > 0.93) continue;
     const x = Math.cos(a) * 20, z = -162 + Math.sin(a) * 20, h = 5 + hash(i, 3) * 4, g = new THREE.Group(); g.position.set(x, groundY(x, z) + h / 2 - 0.6, z); g.rotation.set(0.05, -a, (hash(i, 9) - 0.5) * 0.25);
     add(g, cyl(0.75, 1.15, h, 6), 0x5f5650); const c = add(g, lump(0.8, i), 0x5f5650, 0, -h / 2 + 0.5, 0.7); c.scale.y = 0.6;
@@ -356,22 +360,22 @@ function lump(r, seed, d = 1) { const g = new THREE.IcosahedronGeometry(r, d), p
     deco.add(g); solidCircle(x, z, 1.1, h);
   }
   // ---- yeni bölgeler ----
-  const spot = (q, n, m, f, k = 0.95) => { for (let i = 0, c = 0; i < n * 6 && c < n; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * q.r * k, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (free(x, z, m)) { f(x, groundY(x, z), z, c); c++; } } };
-  const pool = (q, y, m) => { const e = new THREE.Mesh(new THREE.CircleGeometry(q.r * 1.15, 40).rotateX(-Math.PI / 2), m); e.position.set(q.x, y, q.z); e.receiveShadow = true; scene.add(e); };
+  const spot = (q, n, m, f, k = 0.95) => { if (!q) return; for (let i = 0, c = 0; i < n * 6 && c < n; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * q.r * k, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (free(x, z, m)) { f(x, groundY(x, z), z, c); c++; } } };
+  const pool = (q, y, m) => { if (!q) return; const e = new THREE.Mesh(new THREE.CircleGeometry(q.r * 1.15, 40).rotateX(-Math.PI / 2), m); e.position.set(q.x, y, q.z); e.receiveShadow = true; scene.add(e); };
   pool(ZB, -1.55, newMat(0x2c3a26, { transparent: true, opacity: 0.86, shininess: 120, specular: 0x8aa07a, flatShading: false }, 'skin')); pool(ZY, -1.75, newMat(0x3a1206, { emissive: 0xd8300a, emissiveIntensity: 0.75, flatShading: false }, 'rock'));
-  { const cap = [], stem = []; spot(ZB, 70, 1, (x, y, z) => { if (y < -1.5) return; const s = 0.5 + R() * 1.1; stem.push({ x, y, z, s, ry: R() * 6, c: 0xc8bfa4 }); cap.push({ x, y, z, s, ry: R() * 6, c: R() < 0.5 ? 0x8a3a5a : 0x5a8a4a }); }); instanced(bake([{ g: cyl(0.07, 0.11, 0.6, 7), p: [0, 0.3, 0] }]), newMat(0xffffff, VC, 'skin'), stem, false, 60); instanced(bake([{ g: new THREE.SphereGeometry(0.36, 10, 6, 0, 6.3, 0, 1.6), p: [0, 0.52, 0], s: [1, 0.75, 1] }]), newMat(0xffffff, { ...VC, emissive: 0x2a3a1a }, 'skin'), cap, true, 60); }
-  { const cac = []; spot(ZC, 46, 2.4, (x, y, z) => { const s = 0.7 + R() * 0.7; cac.push({ x, y, z, s, ry: R() * 6, c: 0x6a8a48 }); solidCircle(x, z, 0.35 * s, 3); }, 1.15); instanced(bake([{ g: cyl(0.26, 0.32, 3, 9), p: [0, 1.5, 0] }, { g: ball(0.27, 9, 6), p: [0, 3, 0] }, { g: cyl(0.16, 0.17, 0.8, 8), p: [0.5, 1.5, 0], r: [0, 0, 1.57] }, { g: cyl(0.15, 0.17, 1, 8), p: [0.85, 1.95, 0] }, { g: ball(0.16, 8, 6), p: [0.85, 2.45, 0] }, { g: cyl(0.15, 0.16, 0.7, 8), p: [-0.45, 1.9, 0], r: [0, 0, 1.57] }, { g: cyl(0.14, 0.16, 0.7, 8), p: [-0.75, 2.2, 0] }, { g: ball(0.15, 8, 6), p: [-0.75, 2.55, 0] }]), newMat(0xffffff, VC, 'leaf'), cac, true, 150); }
+  if (ZB) { const cap = [], stem = []; spot(ZB, 70, 1, (x, y, z) => { if (y < -1.5) return; const s = 0.5 + R() * 1.1; stem.push({ x, y, z, s, ry: R() * 6, c: 0xc8bfa4 }); cap.push({ x, y, z, s, ry: R() * 6, c: R() < 0.5 ? 0x8a3a5a : 0x5a8a4a }); }); instanced(bake([{ g: cyl(0.07, 0.11, 0.6, 7), p: [0, 0.3, 0] }]), newMat(0xffffff, VC, 'skin'), stem, false, 60); instanced(bake([{ g: new THREE.SphereGeometry(0.36, 10, 6, 0, 6.3, 0, 1.6), p: [0, 0.52, 0], s: [1, 0.75, 1] }]), newMat(0xffffff, { ...VC, emissive: 0x2a3a1a }, 'skin'), cap, true, 60); }
+  if (ZC) { const cac = []; spot(ZC, 46, 2.4, (x, y, z) => { const s = 0.7 + R() * 0.7; cac.push({ x, y, z, s, ry: R() * 6, c: 0x6a8a48 }); solidCircle(x, z, 0.35 * s, 3); }, 1.15); instanced(bake([{ g: cyl(0.26, 0.32, 3, 9), p: [0, 1.5, 0] }, { g: ball(0.27, 9, 6), p: [0, 3, 0] }, { g: cyl(0.16, 0.17, 0.8, 8), p: [0.5, 1.5, 0], r: [0, 0, 1.57] }, { g: cyl(0.15, 0.17, 1, 8), p: [0.85, 1.95, 0] }, { g: ball(0.16, 8, 6), p: [0.85, 2.45, 0] }, { g: cyl(0.15, 0.16, 0.7, 8), p: [-0.45, 1.9, 0], r: [0, 0, 1.57] }, { g: cyl(0.14, 0.16, 0.7, 8), p: [-0.75, 2.2, 0] }, { g: ball(0.15, 8, 6), p: [-0.75, 2.55, 0] }]), newMat(0xffffff, VC, 'leaf'), cac, true, 150); }
   spot(ZC, 5, 4, (x, y, z) => { const a = R() * 6; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const q = add(deco, new THREE.TorusGeometry(1.1 - i * 0.1, 0.07, 5, 9, 1.7), 0xd9d2bd, x + Math.sin(a) * i * 0.7, y - 0.1, z + Math.cos(a) * i * 0.7); q.rotation.set(0, a, s > 0 ? 0.1 : 1.35); } solidCircle(x, z, 0.6, 1.5); });
   const ICE = new THREE.MeshPhongMaterial({ color: 0x9ad4f0, emissive: 0x1c4a70, specular: 0xffffff, shininess: 100, transparent: true, opacity: 0.88, flatShading: true }), spike = (x, y, z, h, m, tilt = 0.35) => { const q = add(deco, cone(h * 0.17, h, 5), m, x, y + h * 0.4, z); q.rotation.set((R() - 0.5) * tilt * 2, R() * 6, (R() - 0.5) * tilt * 2); };
   spot(ZI, 26, 3, (x, y, z) => { for (let i = 0; i < 4; i++) spike(x + (R() - 0.5) * 1.6, y, z + (R() - 0.5) * 1.6, 1.4 + R() * 2.8, ICE); solidCircle(x, z, 0.8, 3); });
-  const COAL = newMat(0x2e2422, {}, 'rock'); spot(ZY, 24, 3, (x, y, z) => { for (let i = 0; i < 3; i++) spike(x + (R() - 0.5) * 1.4, y - 0.2, z + (R() - 0.5) * 1.4, 2 + R() * 3.6, COAL, 0.25); solidCircle(x, z, 0.8, 4); }); for (const [a, r] of [[0.6, 20], [2.4, 26], [4.4, 22]]) fire(ZY.x + Math.cos(a) * r, ZY.z + Math.sin(a) * r, 1.5, 0, false);
-  { // kayıp tapınak: sütunlar, yıkık duvarlar, mor ateşler
-    const S = 0x8d877c; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28 + 0.17, r = 33, x = ZH.x + Math.cos(a) * r, z = ZH.z + Math.sin(a) * r; if (Math.abs(x) < 6) continue; const y = groundY(x, z), h = i % 3 === 1 ? 2.2 + R() * 1.5 : 6.5; add(deco, box(2, 0.5, 2), S, x, y + 0.2, z); add(deco, cyl(0.6, 0.72, h, 12), S, x, y + h / 2 + 0.4, z); if (h > 5) { add(deco, box(1.9, 0.5, 1.9), S, x, y + h + 0.6, z); } else { const q = add(deco, cyl(0.55, 0.6, 2.4, 12), S, x + 1.8, y + 0.5, z + 0.8); q.rotation.set(1.57, 0, R() * 3); } solidCircle(x, z, 0.95, h); }
+  const COAL = newMat(0x2e2422, {}, 'rock'); spot(ZY, 24, 3, (x, y, z) => { for (let i = 0; i < 3; i++) spike(x + (R() - 0.5) * 1.4, y - 0.2, z + (R() - 0.5) * 1.4, 2 + R() * 3.6, COAL, 0.25); solidCircle(x, z, 0.8, 4); }); if (ZY) for (const [a, r] of [[0.6, 20], [2.4, 26], [4.4, 22]]) fire(ZY.x + Math.cos(a) * r, ZY.z + Math.sin(a) * r, 1.5, 0, false);
+  if (ZH) { // kayıp tapınak: sütunlar, yıkık duvarlar, mor ateşler
+    const S = 0x8d877c; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.28 + 0.17, r = 33, x = ZH.x + Math.cos(a) * r, z = ZH.z + Math.sin(a) * r; if (onRoad(x, z)) continue; const y = groundY(x, z), h = i % 3 === 1 ? 2.2 + R() * 1.5 : 6.5; add(deco, box(2, 0.5, 2), S, x, y + 0.2, z); add(deco, cyl(0.6, 0.72, h, 12), S, x, y + h / 2 + 0.4, z); if (h > 5) { add(deco, box(1.9, 0.5, 1.9), S, x, y + h + 0.6, z); } else { const q = add(deco, cyl(0.55, 0.6, 2.4, 12), S, x + 1.8, y + 0.5, z + 0.8); q.rotation.set(1.57, 0, R() * 3); } solidCircle(x, z, 0.95, h); }
     spot(ZH, 14, 3.5, (x, y, z, i) => { const w = 3 + R() * 3, h = 1.2 + R() * 2.2, q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = i % 2 ? 0 : 1.57; add(q, box(w, h, 0.8), 0x7f7a72, 0, h / 2 - 0.2, 0); add(q, box(w * 0.5, h * 0.5, 0.8), 0x7f7a72, -w * 0.2, h + h * 0.2, 0); deco.add(q); solidCircle(x, z, w * 0.36, h); }, 0.8);
   }
-  spot(ZV, 5, 4, (x, y, z) => { add(deco, cone(2.3, 3.2, 7), HIDE, x, y + 1.4, z); add(deco, cyl(0.05, 0.05, 1.2, 5), 0x4a3324, x, y + 3.4, z); solidCircle(x, z, 1.8, 3); }, 0.7); fire(6, 262, 1.3); fire(-14, 238, 1.2);
+  spot(ZV, 5, 4, (x, y, z) => { add(deco, cone(2.3, 3.2, 7), HIDE, x, y + 1.4, z); add(deco, cyl(0.05, 0.05, 1.2, 5), 0x4a3324, x, y + 3.4, z); solidCircle(x, z, 1.8, 3); }, 0.7); if (ZV) { fire(ZV.x + 6, ZV.z + 12, 1.3); fire(ZV.x - 14, ZV.z - 12, 1.2); }
   // boss alanlarını çevreleyen taşlar
-  for (const [id, c, m] of [['yuva', 0xc04aff, 0x3a3440], ['taht', 0x7fe0ff, ICE], ['saray', 0xff3a5a, 0x5f5650]]) { const q = zAt(id), L = new THREE.MeshBasicMaterial({ color: c }), inA = Math.atan2(-q.z, -q.x); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + 0.2, d = Math.abs(Math.atan2(Math.sin(a - inA), Math.cos(a - inA))); if (d < 0.4) continue; const x = q.x + Math.cos(a) * 20, z = q.z + Math.sin(a) * 20, h = 5 + hash(i, 5) * 5, y = groundY(x, z), e = add(deco, id === 'saray' ? box(1.5, h, 1.5) : cyl(0.3, 1.1, h, 6), m, x, y + h / 2 - 0.5, z); e.rotation.set((hash(i, 2) - 0.5) * 0.2, -a, (hash(i, 9) - 0.5) * 0.2); add(deco, new THREE.OctahedronGeometry(0.35), L, x - Math.cos(a) * 0.9, y + h * 0.55, z - Math.sin(a) * 0.9); solidCircle(x, z, 1.1, h); } }
+  for (const [id, c, m] of [['yuva', 0xc04aff, 0x3a3440], ['taht', 0x7fe0ff, ICE], ['saray', 0xff3a5a, 0x5f5650], ['kan', 0xff2a3a, 0x3a2426]]) { const q = zAt(id); if (!q) continue; const L = new THREE.MeshBasicMaterial({ color: c }), inA = id === 'kan' ? 1.5708 : Math.atan2(-q.z, -q.x); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28 + 0.2, d = Math.abs(Math.atan2(Math.sin(a - inA), Math.cos(a - inA))); if (d < 0.4 || id === 'kan' && d > 2.7) continue; const x = q.x + Math.cos(a) * 20, z = q.z + Math.sin(a) * 20, h = 5 + hash(i, 5) * 5, y = groundY(x, z), e = add(deco, id === 'saray' || id === 'kan' ? box(1.5, h, 1.5) : cyl(0.3, 1.1, h, 6), m, x, y + h / 2 - 0.5, z); e.rotation.set((hash(i, 2) - 0.5) * 0.2, -a, (hash(i, 9) - 0.5) * 0.2); add(deco, new THREE.OctahedronGeometry(0.35), L, x - Math.cos(a) * 0.9, y + h * 0.55, z - Math.sin(a) * 0.9); solidCircle(x, z, 1.1, h); } }
   bakeStatic(deco); scene.add(deco);
 }
 const rnd = Math.random;
@@ -392,12 +396,12 @@ function ambience(dt, f) {
   if (rnd() < dt * 16) {
     const a = rnd() * 6.28, r = rand(2, 20), x = f.x + Math.cos(a) * r, z = f.z + Math.sin(a) * r, y = groundY(x, z);
     if (zone === 'mezar') emit(x, y + rand(0.2, 1), z, rand(-0.3, 0.3), 0.1, rand(-0.3, 0.3), rnd() < 0.2 ? 0x7affc0 : 0x9a94a0, rnd() < 0.2 ? { life: 5, size: 0.14, end: 0.5 } : { life: 6, size: 3, end: 2, add: 0, a: 0.09 });
-    else if (zone === 'orman') emit(x, y + rand(3, 6), z, rand(0.3, 1), rand(-0.9, -0.5), rand(-0.3, 0.5), pick([0xc98a34, 0xa8a03a, 0xb0602c]), { life: 5, size: 0.11, end: 1, add: 0 });
+    else if (zone === 'orman' || zone === 'kara') emit(x, y + rand(3, 6), z, rand(0.3, 1), rand(-0.9, -0.5), rand(-0.3, 0.5), pick([0xc98a34, 0xa8a03a, 0xb0602c]), { life: 5, size: 0.11, end: 1, add: 0 });
     else if (zone === 'buz' || zone === 'taht') emit(x, y + rand(3, 7), z, rand(0.4, 1.4), rand(-1.4, -0.7), rand(-0.3, 0.6), 0xf4f8ff, { life: 5, size: 0.09, end: 1, add: 0, a: 0.9 });
     else if (zone === 'bataklik' || zone === 'yuva') emit(x, y + rand(0.1, 0.8), z, rand(-0.2, 0.2), 0.12, rand(-0.2, 0.2), rnd() < 0.3 ? 0xa6f04a : 0x6a7a5a, rnd() < 0.3 ? { life: 5, size: 0.09, end: 0.5 } : { life: 6, size: 3, end: 2, add: 0, a: 0.09 });
     else if (zone === 'col') emit(x, y + rand(0, 1.4), z, rand(2.5, 5), rand(-0.1, 0.3), rand(0.3, 1), 0xe0b070, { life: 3, size: rand(0.06, 1.6), end: 1.6, add: 0, a: 0.13 });
     else if (zone === 'harabe' || zone === 'saray') emit(x, y + rand(0, 3), z, rand(-0.2, 0.2), rand(0.2, 0.7), rand(-0.2, 0.2), 0xc04aff, { life: 4, size: 0.08, end: 0.4 });
-    else if (['sinir', 'magara', 'yanar'].includes(zone)) emit(x, y + rand(0, 3), z, rand(0.3, 1), rand(0.2, 0.9), rand(-0.2, 0.4), 0xff7a34, { life: 4, size: 0.07, end: 0.4 });
+    else if (['sinir', 'magara', 'yanar', 'karakol', 'meydan', 'kan'].includes(zone)) emit(x, y + rand(0, 3), z, rand(0.3, 1), rand(0.2, 0.9), rand(-0.2, 0.4), 0xff7a34, { life: 4, size: 0.07, end: 0.4 });
     else emit(x, y + rand(0.4, 3), z, rand(0.1, 0.5), rand(-0.1, 0.15), rand(-0.1, 0.3), 0xffe2a0, { life: 5, size: 0.05, end: 0.6, a: 0.7 });
   }
 }

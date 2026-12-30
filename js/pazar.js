@@ -50,7 +50,7 @@ async function wantDrop(q) { if (MK.busy) return; MK.busy = true; try { await NE
 
 // ---- tezgâh: kasabada oturup ilanlarını sergilersin, kımıldayınca kapanır ----
 function stallStart(t) {
-  if (!NET.on) return; if (!inTown(pl.pos)) return log('Tezgâh yalnızca kasabada açılır', 'bad'); pl.stall = str0(t.trim(), 40) || P.name + ' tezgâhı'; pl.stallAt = pl.pos.clone(); pl.auto = false; NET.specDirty = true; if (!pl.camT) setCam(4.2); log('Tezgâhın açık. Kımıldarsan kapanır', 'good'); chatSend('Tezgâh açtım: ' + pl.stall); closePanel();
+  if (!NET.on) return; if (PK || !inTown(pl.pos)) return log('Tezgâh yalnızca kasabada açılır', 'bad'); pl.stall = str0(t.trim(), 40) || P.name + ' tezgâhı'; pl.stallAt = pl.pos.clone(); pl.auto = false; NET.specDirty = true; if (!pl.camT) setCam(4.2); log('Tezgâhın açık. Kımıldarsan kapanır', 'good'); chatSend('Tezgâh açtım: ' + pl.stall); closePanel();
 }
 function stallStop(why) { if (!pl.stall) return; pl.stall = ''; NET.specDirty = true; if (why) log('Tezgâh kapandı. İlanların pazarda durmaya devam ediyor'); }
 const nearStall = () => NET.on ? [...NET.peers.values()].filter(r => r.stall && r.pos && r.pos.distanceTo(pl.pos) < 3.6).sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos))[0] : null;

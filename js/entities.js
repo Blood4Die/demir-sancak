@@ -2,11 +2,16 @@
 
 // ---- yaratıklar ----
 const mobs = [];
+const foeNat = () => NATIONS[myNat()].enemy; // karşı ırk
+function mobModel(kind) {
+  const d = MOBS[kind], ork = d.foe && foeNat() === 'karakurt';
+  return d.body === 'quad' ? quadruped(d) : d.body === 'crawl' ? crawler(d) : d.body === 'golem' ? golem(d) : humanoid({ ...d, ...(ork ? { skin: KURT_SKIN, kurt: true } : {}), cloth: d.foe ? NATIONS[foeNat()].color : d.cloth === 'enemy' ? nationNow.enemy : d.cloth, wtier: d.wtier ?? (d.lvl > 10 || kind === 'shaman' ? 1 : 0) });
+}
 function spawnMobs() {
   for (const m of mobs) { scene.remove(m.g); m.plate.remove(); }
   mobs.length = 0;
-  for (const kind in MOBS) for (let i = 0; i < MOBS[kind].n; i++) {
-    const d = MOBS[kind], g = d.body === 'quad' ? quadruped(d) : d.body === 'crawl' ? crawler(d) : d.body === 'golem' ? golem(d) : humanoid({ ...d, cloth: d.cloth === 'enemy' ? nationNow.enemy : d.cloth, wtier: d.wtier ?? (d.lvl > 10 || kind === 'shaman' ? 1 : 0) });
+  for (const kind in MOBS) if (zAt(MOBS[kind].zone)) for (let i = 0; i < MOBS[kind].n; i++) {
+    const d = MOBS[kind].foe ? { ...MOBS[kind], name: mobName(MOBS[kind]) } : MOBS[kind], g = mobModel(kind);
     g.scale.setScalar(d.scale || 1); scene.add(g);
     const plate = document.createElement('div'); plate.className = 'plate' + (d.honor ? ' foe' : '');
     plate.innerHTML = '<span></span><i><b></b></i>'; plate.firstChild.textContent = d.name + ' · Sv ' + d.lvl; $('plates').append(plate);
@@ -16,7 +21,7 @@ function spawnMobs() {
 }
 function respawn(m) {
   rollElite(m);
-  const z = ZONES.find(q => q.id === m.d.zone), a = rnd() * 6.28, r = m.d.boss ? 0 : Math.sqrt(rnd()) * z.r;
+  const z = zAt(m.d.zone), a = rnd() * 6.28, r = m.d.boss ? 0 : (z.id === 'meydan' ? 0.42 + 0.58 * Math.sqrt(rnd()) : Math.sqrt(rnd())) * z.r;
   m.pos.set(z.x + Math.cos(a) * r, 0, z.z + Math.sin(a) * r); collide(m.pos, m.r); m.pos.y = groundY(m.pos.x, m.pos.z);
   m.home = m.pos.clone(); m.goal = m.home.clone();
   Object.assign(m, { hp: m.max, state: 'idle', wait: rand(0, 4), cd: 0, wind: 0, stun: 0, slow: 0, flash: 0, dot: null, curse: 0, dead: 0, walk: 0, slamCd: 6 });
@@ -42,7 +47,7 @@ function updateMobs(dt, active) {
     for (const q of u.mats) if (q.emissive) q.emissive.setHex(m.flash > 0 ? 0x992a1a : m.stun > 0 && m.frozen ? 0x2a5a88 : m.curse > 0 ? 0x3a1048 : m.dot ? 0x1c3a08 : 0);
     if (m.stun > 0) { m.stun -= dt; m.wind = 0; continue; }
     m.frozen = false;
-    const safe = !active || inTown(T.pos) || T.dead || (alive(EV.m) && Math.hypot(m.pos.x - LAIR.x, m.pos.z - LAIR.z) < 55), // ejder varken yaratıklar siner
+    const safe = !active || inTown(T.pos, T === pl ? myNat() : T.na) || T.dead || (alive(EV.m) && Math.hypot(m.pos.x - LAIR.x, m.pos.z - LAIR.z) < 55), // ejder varken yaratıklar siner
        far = m.pos.distanceTo(m.home) > (d.boss ? 30 : 42);
     if (m.state === 'idle' && !safe && dist < d.aggro) m.state = 'chase';
     if (m.state === 'chase' && (safe || far)) { m.state = 'return'; m.goal.copy(m.home); m.wind = 0; }
@@ -159,7 +164,8 @@ function dropLoot(m, content) {
 const dropGone = l => { scene.remove(l.g); if (l.tag) l.tag.remove(); };
 
 // ---- kasabalılar ----
-const npcs = [
+const ALLNPC = [
+  { id: 'gate', name: 'Geçit Bekçisi Toygar', role: 'Haritalar arası geçit', x: 5.6, z: -30.5, look: { skin: 0xb98a64, cloth: 0x2f6a6a, hair: 0x3a3430, beard: 0x3a3430, robe: 1 } },
   { id: 'quest', name: 'Komutan Tuğrul', role: 'Görevler', x: 0, z: 7, look: { skin: 0xc99a74, cloth: 'own', helm: 1, beard: 0x6b5a4c, weapon: 'sword', wtier: 1 } },
   { id: 'scroll', name: 'Parşömenci Haluk', role: 'Basma parşömenleri', x: -7.6, z: -8.8, look: { skin: 0xb98a64, cloth: 0x3a4a7a, hair: 0xb8b0a4, beard: 0xb8b0a4, robe: 1 } },
   { id: 'kaos', name: 'Simyacı Zühre', role: 'Kaos Çarkı ve çevirme', x: 8.6, z: 3.6, look: { skin: 0xd8ab86, cloth: 0x4a2a6a, hair: 0x1c1420, robe: 1 } },
@@ -172,12 +178,15 @@ const npcs = [
   { id: 'pet', name: 'Terbiyeci Umay', role: 'Evcil hayvanlar', x: -8.6, z: 30, look: { skin: 0xc99a74, cloth: 0x5a7a3a, hair: 0x8a5a2a } },
   { id: 'market', name: 'Pazarcı Yusuf', role: 'Oyuncu pazarı', x: 30, z: -8, look: { skin: 0xa8714c, cloth: 0xb87a2a, hair: 0x6a6058, beard: 0x6a6058 } },
 ];
+const ORK_NPC = MAP.own === 'karakurt' ? ALLNPC.map(n => n.id) : MAP.own ? [] : ['scroll', 'arms', 'pet', 'gate']; // Maradon'da iki ırk yan yana
+const CAMP_NPC = { gate: [0, 13], potion: [-9, 6], arms: [9, 6], scroll: [-12, -3], armor: [12, -3] }, npcs = ALLNPC.filter(n => !PK || CAMP_NPC[n.id]), npcAt = id => npcs.find(n => n.id === id) || npcs.find(n => n.id === 'gate');
+function placeCamp() { if (!PK) return; const nat = myNat(), c = MAP.camps[nat], s = Math.sign(c.z); for (const n of npcs) { const [x, z] = CAMP_NPC[n.id]; n.x = c.x + x; n.z = c.z + z * s; } }
 function dressNpc(n) {
   const a = n.g ? n.g.rotation.y : 0; if (n.g) scene.remove(n.g);
-  n.g = humanoid({ ...n.look, cloth: n.look.cloth === 'own' ? nationNow.own : n.look.cloth }); n.g.position.set(n.x, groundY(n.x, n.z), n.z); n.g.rotation.y = a; scene.add(n.g);
+  const ork = PK ? myNat() === 'karakurt' : ORK_NPC.includes(n.id); n.g = humanoid({ ...n.look, ...(ork ? { skin: KURT_SKIN, kurt: true } : {}), cloth: n.look.cloth === 'own' ? nationNow.own : n.look.cloth }); n.g.position.set(n.x, groundY(n.x, n.z), n.z); n.g.rotation.y = a; scene.add(n.g);
 }
-setNation.after = () => dressNpc(npcs[0]);
+setNation.after = () => { placeCamp(); if (PK) npcs.forEach(dressNpc); else dressNpc(npcs.find(n => n.id === 'quest')); }; placeCamp();
 for (const n of npcs) {
-  dressNpc(n); solidCircle(n.x, n.z, 0.45, 2);
+  dressNpc(n); if (!PK) solidCircle(n.x, n.z, 0.45, 2);
   const e = document.createElement('div'); e.className = 'plate npc'; e.innerHTML = '<span></span><small></small>'; e.children[0].textContent = n.name; e.children[1].textContent = n.role; $('plates').append(e); n.plate = e;
 }

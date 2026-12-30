@@ -42,14 +42,14 @@ let mapImg = null, hudT = 0, mapT = false, showFps = false;
 function makeMap() {
   const N = 380, S = 2; mapImg = el('canvas', { width: N, height: N }); const c = mapImg.getContext('2d'), d = c.createImageData(N, N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i - N / 2) * S, z = (j - N / 2) * S, q = groundColor(x, z), s = 0.75 + (groundY(x, z) - groundY(x + 2, z + 2)) * 0.12; d.data.set([q.r * 255 * s, q.g * 255 * s, q.b * 255 * s, 255], (j * N + i) * 4); }
-  c.putImageData(d, 0, 0); c.strokeStyle = '#e8dcc6'; c.lineWidth = 1.5; c.strokeRect(N / 2 - TOWN / S, N / 2 - TOWN / S, TOWN * 2 / S, TOWN * 2 / S);
+  c.putImageData(d, 0, 0); c.strokeStyle = '#e8dcc6'; c.lineWidth = 1.5; if (!PK) c.strokeRect(N / 2 - TOWN / S, N / 2 - TOWN / S, TOWN * 2 / S, TOWN * 2 / S);
 }
 function drawMap() {
   const cv = $('map'), c = cv.getContext('2d'), W = 176, k = 1.15, at = (x, z) => [W / 2 + (x - pl.pos.x) * k, W / 2 + (z - pl.pos.z) * k];
   c.save(); c.clearRect(0, 0, W, W); c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 2, 0, 7); c.clip(); c.fillStyle = '#5a4442'; c.fillRect(0, 0, W, W);
   const [ox, oy] = at(-380, -380); c.drawImage(mapImg, ox, oy, 760 * k, 760 * k);
   const dot = (x, z, r, col) => { const [a, b] = at(x, z); c.fillStyle = col; c.beginPath(); c.arc(a, b, r, 0, 7); c.fill(); };
-  for (const m of mobs) if (!m.dead) dot(m.pos.x, m.pos.z, m.d.boss ? 5 : m.d.elite ? 4 : 2.4, m.d.elite ? '#ffb03a' : '#e23b2e');
+  for (const m of mobs) if (!m.dead) dot(m.pos.x, m.pos.z, m.d.boss ? 5 : m.d.elite || m.d.pvp ? 4 : 2.4, m.d.pvp ? '#ff40ff' : m.d.elite ? '#ffb03a' : '#e23b2e');
   if (WAR.on) { for (const p of WAR.posts) { c.lineWidth = 3; c.strokeStyle = p.own === null ? '#f6ead8' : NATIONS[warNat(p.own)].css; const [a, b] = at(p.x, p.z); c.beginPath(); c.arc(a, b, 7, 0, 7); c.stroke(); } for (const u of WAR.units) if (!u.side && !u.dead) dot(u.pos.x, u.pos.z, 2.6, '#7fd8ff'); }
   if (NET.on) for (const r of NET.peers.values()) if (r.g && !r.m) dot(r.pos.x, r.pos.z, 3.4, NET.party.includes(r.uid) ? '#8dff7a' : '#7fd8ff');
   for (const l of loots) dot(l.g.position.x, l.g.position.z, 2.4, '#ffd46a'); for (const n of npcs) dot(n.x, n.z, 3.2, '#ffffff');
@@ -214,13 +214,13 @@ function renderPanel() { if (!panel) return; const top = $('pbody').scrollTop, [
 let selCls = 'savasci', selNation = 'akdogan';
 function renderMenu() {
   const s = loadSave();
-  $('nations').replaceChildren(...Object.entries(NATIONS).map(([k, n]) => { const b = btn(n.name, () => { selNation = k; setNation(k); renderMenu(); }, { className: k === selNation ? 'on' : '' }); b.style.setProperty('--c', n.css); b.setAttribute('aria-pressed', k === selNation); return b; }));
+  $('nations').replaceChildren(...Object.entries(NATIONS).map(([k, n]) => { const b = el('button', { type: 'button', onclick: () => { selNation = k; setNation(k); renderMenu(); }, className: k === selNation ? 'on' : '' }, el('strong', { textContent: n.name }), el('small', { textContent: 'Yurdu ' + MAPS[HOME_OF[k]].name })); b.style.setProperty('--c', n.css); b.setAttribute('aria-pressed', k === selNation); return b; }));
   $('classes').replaceChildren(...Object.entries(CLASSES).map(([k, c]) => { const b = el('button', { type: 'button', className: k === selCls ? 'on' : '', onclick: () => { selCls = k; renderMenu(); } }, el('strong', { textContent: c.name }), el('span', { textContent: c.desc })); b.setAttribute('aria-pressed', k === selCls); return b; }));
-  $('cont').hidden = !s; if (s) $('cont').textContent = 'Devam et: ' + s.name + ', ' + s.lvl + '. seviye ' + CLASSES[s.cls].name;
+  $('cont').hidden = !s; if (s) $('cont').textContent = 'Devam et: ' + s.name + ', ' + s.lvl + '. seviye ' + CLASSES[s.cls].name + ', ' + MAPS[s.map].name;
   $('go').textContent = s ? 'Yeni karakter (eskisini siler)' : 'Savaşa gir';
 }
-$('go').onclick = () => { newChar($('name').value.trim().slice(0, 16) || 'Adsız Er', selCls, selNation); netStart(); };
-$('cont').onclick = () => { P = loadSave(); if (P) netStart(); };
+$('go').onclick = () => { newChar($('name').value.trim().slice(0, 16) || 'Adsız Er', selCls, selNation); enterGame(); };
+$('cont').onclick = () => { P = loadSave(); if (P) enterGame(); };
 function gfxLabel() { $('gfx').textContent = 'Grafik: ' + (quality.manual ? QNAMES[quality.level] : 'Otomatik'); }
 $('gfx').onclick = () => {
   const n = quality.manual ? quality.level + 1 : 0;

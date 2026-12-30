@@ -63,7 +63,7 @@ function normalize(p) {
   if (!(p.v >= 6)) { p.v = 6; for (const l of [p.inv, p.store || [], Object.values(p.eq)]) for (const it of l) if (it && isJ(it)) it.plus = jOld(it.plus); Object.assign(p.mat, { lus: 10, mus: p.lvl > 11 ? 8 : 2, comp: 3 }, p.lvl > 26 ? { hus: 6 } : {}, p.lvl > 44 ? { bus: 1, trina: 1 } : {}); } // eski kayıt: takı basamakları çevrilir, ilk parşömenler hediye
   const ok = k => !k || ACTIONS[k] || SKILLS[p.cls].some(s => s.id === k);
   if (!Array.isArray(p.bar) || p.bar.length !== BAR_N * BAR_P || !p.bar.every(ok)) { const k = SKILLS[p.cls].map(s => s.id), b = [...k.slice(0, 6), 'hp', 'mp', k[6], 'town', 'roll']; p.bar = [...b, ...Array(BAR_N * BAR_P - b.length).fill(null)]; }
-  if (!p.q) { p.q = {}; p.qd = p.lvl > 1 || p.eq.weapon ? { silah: 1, zirh: 1, kusan: 1 } : {}; if (!p.eq.weapon) p.q.silah = [0]; } p.qd = p.qd || {}; for (const k in p.q) if (!questById[k]) delete p.q[k]; p.pets = p.pets || []; p.lvl = clamp(p.lvl | 0, 1, MAX_LVL);
+  if (!p.q) { p.q = {}; p.qd = p.lvl > 1 || p.eq.weapon ? { silah: 1, zirh: 1, kusan: 1 } : {}; if (!p.eq.weapon) p.q.silah = [0]; } p.qd = p.qd || {}; for (const k in p.q) if (!questById[k]) delete p.q[k]; p.pets = p.pets || []; p.lvl = clamp(p.lvl | 0, 1, MAX_LVL); p.maps = p.maps || {}; if (!Object.hasOwn(MAPS, p.map || '') || !canEnter(MAPS[p.map], p.nation)) p.map = 'maradon';
   p.page = p.page || 0; p.sk = p.sk || {}; p.pv = p.pv || {}; p.store = p.store || []; p.disc = p.disc || {}; p.ct = p.ct || {}; p.ach = p.ach || {}; if (p.wings && !p.ct.evren) p.ct.evren = 1; for (const l of [p.inv, p.store, Object.values(p.eq)]) for (const it of l) if (it && !it.af) it.af = rollAffixes(it.slot, it.tier, it.rar); return p;
 }
 const saveKey = () => SAVE_KEY + (NET.user ? '-' + NET.user.uid : ''); let saveMem = {}; // hesaplı oyuncunun kaydı ayrı durur ve buluta gider
@@ -122,7 +122,7 @@ function killMob(m, o = {}) {
   if (d.honor) { const r = rankOf(P.honor); P.honor += d.honor; log('+' + d.honor + ' şeref puanı', 'good'); if (rankOf(P.honor) !== r) banner(rankOf(P.honor), 'Yeni rütbe'); }
   questHit(g => g.t === 'kill' && g.mob === m.kind); if (d.elite) bump('elite'); else checkAch();
   if (o.loot === false) { log('Ganimet en çok vuranların', 'dim'); return save(); }
-  const c = { gold: Math.round(d.lvl * rand(4, 8) * (d.boss ? 25 : d.elite ? 5 : 1) * (1 + stats().gold / 100) * (o.gold ?? 1)), mats: {} }, grade = DROP_GRADE[d.boss ? 'boss' : d.elite ? 'elite' : 'mob'], T = DROPS[m.kind], got = [], luck = (o.luck ?? 1) * (d.elite ? 3 : 1); let items = [];
+  const c = { gold: Math.round(d.lvl * rand(4, 8) * (d.boss ? 25 : d.elite ? 5 : 1) * (1 + stats().gold / 100) * (o.gold ?? 1)), mats: {} }, grade = DROP_GRADE[d.boss ? 'boss' : d.elite ? 'elite' : 'mob'], T = DROPS[m.kind], got = [], luck = (o.luck ?? 1) * (d.elite ? 3 : 1) * (MAP.luck || 1); let items = [];
   if (o.own !== false) {
     for (const e of T) if (rnd() * 100 < e[2] * luck) got.push(e); while (got.length < (d.boss ? 2 : d.elite ? 1 : 0)) got.push(pick(T)); items = got.map(e => dropItem(e, rollGrade(grade), !JEWEL.includes(e[0]) && rnd() < 0.2 ? 1 + Math.floor(rnd() * 3) : 0)); c.item = items.shift();
     for (const [k, p, n] of matDrops(d)) if (rnd() * 100 < p * (d.boss ? 1 : luck)) c.mats[k] = n || 1;
@@ -137,12 +137,12 @@ function hurt(dmg, src) {
   const v = $('hurt'); v.style.transition = 'none'; v.style.opacity = 0.75; requestAnimationFrame(() => { v.style.transition = 'opacity .5s'; v.style.opacity = 0; });
   if (src) { const a = Math.atan2(src.pos.x - pl.pos.x, src.pos.z - pl.pos.z) - pl.yaw; const e = $('hurtdir'); e.style.transform = 'rotate(' + (Math.PI - a) + 'rad)'; e.style.opacity = 1; clearTimeout(hurt.t); hurt.t = setTimeout(() => e.style.opacity = 0, 500); }
   if (pl.hp <= 0) {
-    pl.hp = 0; pl.dead = true; pl.deadT = 0; pl.auto = false; pl.target = null; pl.buffs = {}; firing = false; const lost = src && (src.d.evren || src.d.war) ? 0 : Math.round(P.xp * 0.1); P.xp -= lost; save();
+    pl.hp = 0; pl.dead = true; pl.deaths = (pl.deaths || 0) + 1; pl.deadT = 0; pl.auto = false; pl.target = null; pl.buffs = {}; firing = false; const lost = src && (src.d.evren || src.d.war) ? 0 : Math.round(P.xp * 0.1); P.xp -= lost; save();
     hudT = 0; updateHud(0); setMode('dead'); $('deadinfo').textContent = (src ? src.d.name + ' seni öldürdü. ' : '') + (lost ? lost + ' tecrübe kaybettin.' : WAR.on ? 'Savaşa cepheden geri döneceksin.' : 'Kasabada yeniden doğacaksın.'); $('revive').textContent = WAR.on ? 'Cepheye dön' : 'Kasabada doğ';
   }
 }
 function revive() { const s = stats(); pl.dead = false; pl.hp = s.hp; pl.mp = s.mp; pl.poison = null; if (WAR.on) warPlace(); else goTown(); if (!NET.on) for (const m of mobs) if (m.state === 'chase') { m.state = 'return'; m.goal.copy(m.home); } lock(); }
-function goTown() { pl.pos.set(3, 0, 14); pl.pos.y = groundY(3, 14); pl.yaw = Math.atan2(3, 7); pl.pitch = 0; pl.vy = 0; pl.dash = null; }
+function goTown() { if (PK) { const c = MAP.camps[P.nation], s = Math.sign(c.z); pl.pos.set(c.x + 2, 0, c.z - 6 * s); pl.pos.y = groundY(pl.pos.x, pl.pos.z); pl.yaw = s > 0 ? 0 : Math.PI; } else { pl.pos.set(3, 0, 14); pl.pos.y = groundY(3, 14); pl.yaw = Math.atan2(3, 7); } pl.pitch = 0; pl.vy = 0; pl.dash = null; }
 
 function meleeHit(range, arc, mul, opt, max = 3) {
   const f = look(), list = mobs.filter(m => {
@@ -238,7 +238,7 @@ function lock() {
   try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(lockFailed); } catch (e) { lockFailed(); }
 }
 let everLocked = false;
-function lockFailed() { if (document.pointerLockElement) return; if (!everLocked) { if (!dragLook) { dragLook = true; log('Bakmak için fareyi basılı tutup sürükle'); } } else if (mode === 'play') setMode('pause'); }
+function lockFailed() { if (document.pointerLockElement) return; if (!everLocked) { if (!dragLook) { dragLook = true; if (AUTO && !lockFailed.n) { lockFailed.n = 1; pl.softLock = true; log('Fareyle bakmak için ekrana tıkla', 'good'); } else log('Bakmak için fareyi basılı tutup sürükle'); } } else if (mode === 'play') setMode('pause'); }
 document.addEventListener('pointerlockerror', lockFailed);
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas) { everLocked = true; dragLook = false; } else { firing = false; if (mode === 'play') setMode('pause'); } });
 addEventListener('mousemove', e => {
@@ -246,7 +246,7 @@ addEventListener('mousemove', e => {
   const locked = document.pointerLockElement === canvas; if (!locked && !(dragLook && e.buttons)) return;
   const k = 0.0022 * (locked ? 1 : 2); pl.yaw -= clamp(e.movementX, -200, 200) * k; pl.pitch = clamp(pl.pitch - clamp(e.movementY, -200, 200) * k, -1.45, 1.45);
 });
-canvas.addEventListener('mousedown', e => { if (mode === 'play' && e.button === 0) firing = true; if (mode === 'play' && e.button === 2) useSkill(0); });
+canvas.addEventListener('mousedown', e => { if (mode === 'play' && pl.softLock) { pl.softLock = false; dragLook = false; lock(); return; } if (mode === 'play' && e.button === 0) firing = true; if (mode === 'play' && e.button === 2) useSkill(0); });
 addEventListener('mouseup', e => { if (e.button === 0) firing = false; });
 addEventListener('contextmenu', e => { if (mode !== 'menu') e.preventDefault(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; firing = false; if (mode === 'play') setMode('pause'); });
@@ -303,7 +303,7 @@ function updatePlayer(dt) {
   }
   for (const m of mobs) if (!m.dead && !m.fly && pl.pos.y < m.pos.y + m.h && !(pl.dash && pl.dash.roll)) { const dx = pl.pos.x - m.pos.x, dz = pl.pos.z - m.pos.z, d = Math.hypot(dx, dz), R = 0.35 + m.r; if (d < R && d > 0.01) { pl.pos.x += dx / d * (R - d); pl.pos.z += dz / d * (R - d); } }
   collide(pl.pos, 0.4, pl.pos.y);
-  const R = Math.hypot(pl.pos.x, pl.pos.z); if (R > 360) { pl.pos.x *= 360 / R; pl.pos.z *= 360 / R; }
+  const R = Math.hypot(pl.pos.x, pl.pos.z), RM = RIM + 8; if (R > RM) { pl.pos.x *= RM / R; pl.pos.z *= RM / R; } if (PK) foeCamp(pl.pos);
   const gy = floorY(pl.pos);
   if (pl.onGround && keys.Space) { pl.vy = 7; pl.onGround = false; }
   pl.vy -= 19 * dt; if (pl.glide) pl.vy = Math.max(pl.vy, -1.9 - dive * 9); pl.pos.y += pl.vy * dt; if (pl.pos.y > 46) { pl.pos.y = 46; pl.vy = Math.min(0, pl.vy); }
@@ -327,7 +327,7 @@ function updatePlayer(dt) {
   }
   updatePet(dt); questTick(dt);
   for (const n of npcs) { const a = Math.atan2(pl.pos.x - n.x, pl.pos.z - n.z), d = Math.hypot(pl.pos.x - n.x, pl.pos.z - n.z); if (d < 12) n.g.rotation.y = a; n.g.userData.head.rotation.x = Math.sin(time * 1.3 + n.x) * 0.05; }
-  const z = town ? { name: 'Sancak Kasabası', lvl: 'güvenli bölge' } : ZONES.find(q => Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < q.r + 6);
+  const z = town ? { name: PK ? NATIONS[P.nation].name + ' kampı' : MAP.name, lvl: 'güvenli bölge' } : ZONES.find(q => Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < q.r + 6);
   if (z && z.name !== pl.zone) { pl.zone = z.name; if (!P.disc[z.name]) { P.disc[z.name] = 1; if (!town) log('Harita: ' + z.name + ' keşfedildi', 'good'); } banner(z.name, town ? 'Güvenli bölge' : 'Seviye ' + z.lvl); }
 }
 function tick(dt) {
@@ -352,7 +352,7 @@ function frame(now) {
   if (mode === 'play') adaptQuality(raw);
 }
 function startGame() {
-  setNation(P.nation); pl.dead = false; pl.cds = Array(7).fill(0); pl.buffs = {}; pl.target = null; pl.auto = false; pl.townCd = 0; pl.gcd = 0; pl.queue = null; pl.skm = 1; pl.lean = 0; pl.zone = null; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
+  P.map = MAP.id; if (!P.maps[MAP.id]) { P.maps[MAP.id] = 1; } P.wp = P.wpm === MAP.id ? P.wp : null; P.wpm = MAP.id; setNation(P.nation); pl.dead = false; pl.cds = Array(7).fill(0); pl.buffs = {}; pl.target = null; pl.auto = false; pl.townCd = 0; pl.gcd = 0; pl.queue = null; pl.skm = 1; pl.lean = 0; pl.zone = null; const s = stats(); pl.hp = s.hp; pl.mp = s.mp;
   loots.splice(0).forEach(dropGone); shots.splice(0).forEach(q => scene.remove(q.g)); timers.length = 0;
   warReset(); spawnMobs(); eventReset(); pl.poison = null; pl.rollT = pl.rollCd = pl.iframe = 0; checkAch(); goTown(); refreshHand(); buildHud(); placeCamera(1); warmUp(); dyn.wait = 1.5; dyn.gpu = 0; save(); lock();
   log('WASD yürü, sol tık vur, 1-8 skill bar, V kamera'); log('Z hedef seç, R otomatik saldır, I envanter, K yetenek, M harita'); log('G görev defteri, H canavar defteri', 'good'); if (P.q.silah && !P.eq.weapon) log('Silahçı Kaya seni bekliyor: güney yolunun solundaki tezgâh', 'good');

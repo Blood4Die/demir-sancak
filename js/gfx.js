@@ -20,7 +20,8 @@ const U = { uT: { value: 0 }, uP: { value: new V3() }, uF: { value: new V3(0, 1,
 
 // ---- güneşe doğru ısınan, çukurlarda koyulaşan sis ----
 const FOG_FN = `
-vec3 fogTint(vec3 dir){ float s=max(dot(normalize(dir),${glv(SUN_VIS)}),0.); return mix(vec3(.66,.52,.62),vec3(.93,.64,.43),clamp(pow(s,2.)*.85+.16,0.,1.))*(1.-.72*fogColor.r)*mix(vec3(1.),vec3(1.05,.42,.5),fogColor.r)+vec3(.08,.05,.01)*pow(s,24.); }`; // fogColor.r: kızıl gecenin gücü (0-1)
+const vec3 AIR=vec3(${MAP.air.map(v => v.toFixed(3)).join()});
+vec3 fogTint(vec3 dir){ float s=max(dot(normalize(dir),${glv(SUN_VIS)}),0.); return mix(vec3(.66,.52,.62),vec3(.93,.64,.43),clamp(pow(s,2.)*.85+.16,0.,1.))*(1.-.72*fogColor.r)*mix(AIR,vec3(1.05,.42,.5),fogColor.r)+vec3(.08,.05,.01)*pow(s,24.); }`; // fogColor.r: kızıl gecenin gücü (0-1)
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogDir;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogDir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif';
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
@@ -77,7 +78,7 @@ float surf(inout vec3 c,float dist,inout float gloss){
  vec3 g=vec3(w.xz,0.); float n=fb(g*.55),n2=fb(g*3.7),n4=n3(g*17.); c*=(.72+.34*n+.22*n2)*mix(1.,.84+.3*n4,fade); h=(n2*.06+n4*.003)*fade*fade;
  float st=smoothstep(.86,.66,vWN.y+.1*n2); if(st>.01){ vec3 rk=vec3(.46,.38,.37)*(.55+.8*fb(vec3(w.x*.25,w.y*.9,w.z*.25))); c=mix(c,rk,st); }
  if(w.y>20.) c=mix(c,vec3(.95,.88,.9),smoothstep(33.,40.,w.y+n*9.)*smoothstep(.5,.72,vWN.y+n2*.15));
- float mr=max(abs(w.x),abs(w.z)),mm=step(mr,${(TOWN + 0.5).toFixed(1)})*max(smoothstep(3.5,3.,min(abs(w.x),abs(w.z))+n2*.8),smoothstep(12.,11.2,length(w.xz)+n2*1.2));
+ float mr=max(abs(w.x),abs(w.z)),mm=step(mr,${(MAP.pk ? -1 : TOWN + 0.5).toFixed(1)})*max(smoothstep(3.5,3.,min(abs(w.x),abs(w.z))+n2*.8),smoothstep(12.,11.2,length(w.xz)+n2*1.2));
  if(mm>.01){ vec2 cb=cobble(w.xz*1.75); float e=smoothstep(.03,.2,cb.x); vec3 cc=mix(vec3(.30,.25,.21),vec3(.60,.53,.48)*(.7+.5*cb.y)*(.75+.4*n2),mix(.75,e,fade)); c=mix(c,cc,mm); h=mix(h,e*.05*fade,mm); }
 #endif
 #ifdef K_LEAF
@@ -230,7 +231,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), new THREE.Shad
   fragmentShader: `uniform float uT; uniform vec3 fogColor; varying vec3 d;${NOISE}${FOG_FN}
   float cl(vec2 p){ vec3 q=vec3(p,uT*.012); return n3(q)*.5+n3(q*2.07+3.)*.26+n3(q*4.3+9.)*.14+n3(q*9.1)*.07+n3(q*18.7)*.035; }
   void main(){ vec3 r=normalize(d); float y=max(r.y,0.),s=max(dot(r,${glv(SUN_VIS)}),0.);
-   vec3 c=mix(fogTint(r),mix(vec3(.60,.42,.56),vec3(.30,.05,.07),fogColor.r),smoothstep(0.,.2,y)); c=mix(c,mix(vec3(.30,.32,.56),vec3(.15,.025,.06),fogColor.r),smoothstep(.13,.45,y)); c=mix(c,mix(vec3(.11,.14,.33),vec3(.04,.01,.035),fogColor.r),smoothstep(.4,1.,y));
+   vec3 c=mix(fogTint(r),mix(vec3(.60,.42,.56)*AIR,vec3(.30,.05,.07),fogColor.r),smoothstep(0.,.2,y)); c=mix(c,mix(vec3(.30,.32,.56)*AIR,vec3(.15,.025,.06),fogColor.r),smoothstep(.13,.45,y)); c=mix(c,mix(vec3(.11,.14,.33)*AIR,vec3(.04,.01,.035),fogColor.r),smoothstep(.4,1.,y));
    c+=vec3(.9,.45,.16)*pow(s,8.)*.2+vec3(1.,.75,.4)*pow(s,90.)*.35;
    vec2 st=floor(r.xz/(r.y+.4)*190.); c+=step(.9965,h1(st))*smoothstep(.45,.8,y)*(.35+.3*sin(uT*2.+h1(st+3.)*40.));
    if(r.y>.015){ vec2 u=r.xz/(r.y+.16)*1.35+vec2(uT*.006,0.); float a=cl(u),b=cl(u+${`vec2(${(SUN_VIS.x * 0.22).toFixed(3)},${(SUN_VIS.z * 0.22).toFixed(3)})`});
