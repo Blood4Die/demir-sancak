@@ -59,7 +59,7 @@ function rune(p, r, c, life, yaw = null) { // yaw verilirse havada dikey durur, 
 }
 const gather = (p, r, c, n = 16) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.28, b = rand(-1, 1), k = Math.sqrt(1 - b * b), l = rand(0.18, 0.32); emit(p.x + Math.cos(a) * k * r, p.y + b * r, p.z + Math.sin(a) * k * r, -Math.cos(a) * k * r / l, -b * r / l, -Math.sin(a) * k * r / l, i % 3 ? c : 0xffffff, { life: l, size: 0.16, end: 0.4 }); } };
 
-// ---- büyülerin görüntüsü. Odadakiler de görsün diye adıyla paylaşılır (coop.js) ----
+// ---- büyülerin görüntüsü. Kanaldakiler de görsün diye adıyla paylaşılır (coop.js) ----
 const VFX = {
   cast(x, y, z, yaw, c) { const s = Math.sin(yaw), k = Math.cos(yaw), p = { x: x - s * 1.1, y: y + 1.35, z: z - k * 1.1 }; rune(p, 0.85, c, 0.42, yaw); gather(p, 1.1, c); flash(p, c, 2); },
   fire(x, y, z, r) {

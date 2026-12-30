@@ -1,10 +1,10 @@
 // Birlikte oynama: görünen oyuncular, ortak yaratıklar ve ejder, parti, oyunculu Sancak Savaşı.
-// Odaya en önce giren oyuncu "ev sahibi"dir: yaratıkları onun tarayıcısı yönetir. Ganimeti herkes kendi ekranında alır.
+// Kanala en önce giren oyuncu "ev sahibi"dir: yaratıkları onun tarayıcısı yönetir. Ganimeti herkes kendi ekranında alır.
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, angTo = (a, b) => { const d = b - a; return Math.atan2(Math.sin(d), Math.cos(d)); }, v3 = a => new V3(num0(a[0]), num0(a[1]), num0(a[2]));
 const NATS = ['akdogan', 'karakurt'], inParty = uid => NET.party.includes(uid), dpsOne = () => power() / cls().rate; // dpsOne: bir saniyelik düz vuruş; güçleri eşitlemek için ölçü
 let sendT = 0, mobT = 0, mobN = 0, warT = 0, evT = 0, fxQ = [], preyU = null, preyT = 0, lastAct = 0, lastHit = null, wasDead = false, invite = null, warSeenT = 0; const dTo = { p: new V3(), r: [0, 0, 0], v: new V3(), on: false };
 
-// ---- odadaki oyuncunun gövdesi ----
+// ---- kanaldaki oyuncunun gövdesi ----
 function eqFrom(e, c) { const o = {}; for (const s in SLOTS) { const q = e && e[s]; o[s] = Array.isArray(q) ? { slot: s, tier: clamp(num0(q[0]) | 0, 0, 3), rar: clamp(num0(q[1]) | 0, 0, 3), plus: clamp(num0(q[2]) | 0, 0, 10), kind: s === 'weapon' ? CLASSES[c].weapon : s, af: [] } : null; } return o; }
 function dressPeer(r) {
   const old = r.g; if (old) freeModel(old); const g = r.g = heroModel(r.c, r.na, r.eq || eqFrom(null, r.c)); if (r.wings) addWings(g); g.visible = false; scene.add(g); if (r.m) { r.m.g = g; }
@@ -12,12 +12,12 @@ function dressPeer(r) {
 function freeModel(g) { scene.remove(g); g.userData.mats.forEach(m => m.dispose()); }
 function peerJoin(r) {
   r.pos = new V3(0, -50, 0); r.to = new V3(); r.vel = new V3(); r.yaw = r.yawTo = 0; r.f = 1; r.hp = 100; r.act = null; r.sw = 0; r.walk = 0; r.sp = 0; r.lean = 0; r.w = 0; r.deadT = 0; r.rollT = 0; r.seen = 0; r.tgt = { net: r.uid, pos: r.pos, get dead() { return !!(r.f & 4) || r.pos.y - groundY(r.pos.x, r.pos.z) > 4; } };
-  const e = document.createElement('div'); e.className = 'plate er'; e.innerHTML = '<small></small><span></span><i><b></b></i>'; e.style.display = 'none'; $('plates').append(e); r.plate = e; platePeer(r); if (mode !== 'menu') log(r.n + ' odaya girdi', 'good');
+  const e = document.createElement('div'); e.className = 'plate er'; e.innerHTML = '<small></small><span></span><i><b></b></i>'; e.style.display = 'none'; $('plates').append(e); r.plate = e; platePeer(r); if (mode !== 'menu') log(r.n + ' kanala girdi', 'good');
 }
 function platePeer(r) { r.plate.children[0].textContent = r.title || ''; r.plate.children[1].textContent = r.n + ' · Sv ' + r.l; r.plate.style.setProperty('--n', NATIONS[r.na].css); }
 function peerOpen(r) { netPost(r, spec()); if (NET.war === NET.uid) netPost(r, { k: 'wo', n: NATS.indexOf(WAR.nat) }); if (panel === 'net') renderPanel(); }
 function peerGone(r, quiet) {
-  if (!r.plate) return; foeOff(r); if (r.g) freeModel(r.g); r.g = null; r.plate.remove(); if (inParty(r.uid)) partyDrop(r.uid); if (invite && invite.uid === r.uid) invite = null; if (quiet) return; log(r.n + ' odadan çıktı');
+  if (!r.plate) return; foeOff(r); if (r.g) freeModel(r.g); r.g = null; r.plate.remove(); if (inParty(r.uid)) partyDrop(r.uid); if (invite && invite.uid === r.uid) invite = null; if (quiet) return; log(r.n + ' kanaldan çıktı');
   if (NET.war === r.uid) { NET.war = null; if (WAR.on) { warReset(); for (const m of mobs) if (m.d.zone === 'sinir') m.dead = m.dead || 4; if (!pl.dead) goTown(); banner('Savaş dağıldı', 'Savaşı açan oyuncu çıktı'); } }
   if (NET.ev === r.uid) { eventReset(); NET.ev = null; dTo.on = false; log('Boruyu çalan oyuncu çıktı, Evren uzaklaştı', 'bad'); }
 }
@@ -197,7 +197,7 @@ function foeSync(r, dt) { // karşı saftaki oyuncu, yaratık gibi hedef alınab
 function foeOff(r) { const m = r.m; if (!m) return; r.m = null; m.plate.remove(); const i = mobs.indexOf(m); if (i >= 0) mobs.splice(i, 1); if (pl.target === m) { pl.target = null; pl.auto = false; } if (r.g) r.g.userData.mats[0].emissive.setHex(0); }
 function netWarButtons() {
   if (P.lvl < 3) return [btn('3. seviyede açılır', () => { }, { disabled: true })]; if (WAR.on) return []; if (evOn()) return [btn('Kızıl gecede olmaz', () => { }, { disabled: true })]; const say = n => [...NET.peers.values()].filter(r => r.w && NATS[r.w - 1] === n).length;
-  return [el('p', { className: 'dim', textContent: NET.war ? 'Savaş sürüyor. Hangi safta savaşacaksın?' : 'Saf seç ve savaşı başlat. Odadakiler sana ya da karşı safa katılabilir, boş yerleri askerler doldurur.' }), ...NATS.map(n => btn(NATIONS[n].name.split(' ')[0] + ' safı' + (NET.war ? ' (' + say(n) + ' oyuncu)' : ''), () => warStart(n), { className: n === P.nation ? 'main' : '' }))];
+  return [el('p', { className: 'dim', textContent: NET.war ? 'Savaş sürüyor. Hangi safta savaşacaksın?' : 'Saf seç ve savaşı başlat. Kanaldakiler sana ya da karşı safa katılabilir, boş yerleri askerler doldurur.' }), ...NATS.map(n => btn(NATIONS[n].name.split(' ')[0] + ' safı' + (NET.war ? ' (' + say(n) + ' oyuncu)' : ''), () => warStart(n), { className: n === P.nation ? 'main' : '' }))];
 }
 
 // ---- her kare ----
@@ -214,7 +214,7 @@ tick = function (dt) { // çevrimiçiyken pencere açık ya da duraklatılmış 
   if (mode === 'dead') { tick0(dt); time += dt; updateMobs(dt, true); updateWar(dt); updateEvent(dt); updateShots(dt); if (!third() && hero) hero.visible = false; }
   else { const m = mode; mode = 'play'; tick0(dt); if (mode === 'play') mode = m; else if (m === 'panel') { panel = null; hideTip(); } } if (NET.on) netTick(dt);
 };
-function netEnter() { chatOpen(); NET.lv = P.lvl; wasDead = false; netUi(); log(NET.roomName + ', ' + (NET.peers.size + 1) + ' oyuncu. O: oyuncular, Enter: sohbet', 'good'); for (const r of NET.peers.values()) if (r.via !== 'bekliyor') peerOpen(r); }
+function netEnter() { chatOpen(); NET.lv = P.lvl; wasDead = false; netUi(); log(SERVER + ' sunucusu, ' + NET.roomName + ', ' + (NET.peers.size + 1) + ' oyuncu. O: oyuncular, Enter: sohbet', 'good'); for (const r of NET.peers.values()) if (r.via !== 'bekliyor') peerOpen(r); }
 function netKey(e) {
   const c = e.code; if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); chatBox(true); } else if (c === 'KeyO') openPanel('net'); else if (c === 'KeyL') openPanel('rank'); else if (c === 'KeyY') partyAccept();
   else if (c === 'KeyB' && NET.war && !WAR.on) { if (warReady()) warStart(P.nation); else log(P.lvl < 3 ? 'Savaş 3. seviyede açılır' : 'Şu an katılamazsın', 'bad'); } else return false; return true;
@@ -224,8 +224,8 @@ function netKey(e) {
 function chatBox(on) { const e = $('say'); e.hidden = !on; for (const k in keys) keys[k] = false; firing = false; if (on) { e.value = ''; e.focus(); } else e.blur(); }
 $('say').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'NumpadEnter') { chatSend($('say').value); chatBox(false); } else if (e.code === 'Escape') chatBox(false); });
 $('say').addEventListener('blur', () => { $('say').hidden = true; });
-function netUi() { // odaya girince ve çıkınca değişen yazılar
-  const on = NET.on; for (const id of ['bNet', 'bRank', 'roomtag', 'party']) $(id).hidden = !on; for (const e of document.querySelectorAll('.onk')) e.hidden = !on; if (on) $('roomtag').textContent = NET.roomName + ' · ' + (NET.peers.size + 1) + ' kişi'; $('pausetitle').textContent = on ? 'Menü' : 'Duraklatıldı'; $('pausenote').hidden = !on; partyHud(); if (panel === 'net' && document.activeElement.tagName !== 'INPUT') renderPanel();
+function netUi() { // kanala girince ve çıkınca değişen yazılar
+  const on = NET.on; for (const id of ['bNet', 'bRank', 'roomtag', 'party']) $(id).hidden = !on; for (const e of document.querySelectorAll('.onk')) e.hidden = !on; if (on) $('roomtag').textContent = SERVER + ' · ' + NET.roomName + ' · ' + (NET.peers.size + 1) + ' kişi'; $('pausetitle').textContent = on ? 'Menü' : 'Duraklatıldı'; $('pausenote').hidden = !on; partyHud(); if (panel === 'net' && document.activeElement.tagName !== 'INPUT') renderPanel();
 }
 function partyHud() {
   const l = NET.party.filter(u => u !== NET.uid).map(u => NET.peers.get(u)).filter(Boolean), box = $('party'), key = l.map(r => r.uid + r.l).join(); if (partyHud.k !== key) { partyHud.k = key; box.replaceChildren(...l.map(r => { const b = el('div', { className: 'bar' }, el('i')); return el('div', { className: 'pm' }, el('strong', { textContent: r.n + ' · ' + r.l }), b); })); } l.forEach((r, i) => { box.children[i].lastChild.firstChild.style.transform = `scaleX(${r.f & 4 ? 0 : r.hp / 100})`; });
@@ -233,7 +233,8 @@ function partyHud() {
 PANELS.net = () => {
   const via = r => r.via === 'p2p' ? 'doğrudan bağlı' : r.via === 'sunucu' ? 'sunucu üzerinden bağlı' : 'bağlanıyor', row = r => { const mu = NET.muted.has(r.uid); return el('div', { className: 'buy' }, el('div', {}, el('strong', { textContent: r.n + (inParty(r.uid) ? ' (parti)' : '') }), el('span', { textContent: r.l + '. seviye ' + CLASSES[r.c].name + ', ' + NATIONS[r.na].name + ', ' + via(r) })), btn(mu ? 'Sesini aç' : 'Sustur', () => { mu ? NET.muted.delete(r.uid) : NET.muted.add(r.uid); renderPanel(); }), inParty(r.uid) ? null : btn(r.asked && performance.now() - r.asked < 30000 ? 'Çağrıldı' : 'Partiye çağır', () => { r.asked = performance.now(); netPost(r, { k: 'pi' }); renderPanel(); }, { className: 'main', disabled: r.via === 'bekliyor' })); };
   const inp = el('input', { maxLength: 160, placeholder: 'Herkese yaz, Enter gönderir', className: 'sayin' }); inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && inp.value.trim()) { chatSend(inp.value); inp.value = ''; inp.blur(); } }); const lines = NET.chat.slice(-14).map(m => el('p', {}, el('strong', { className: 'gold', textContent: m.n + ': ' }), m.m)), inv = invite && invite.t > performance.now() && NET.peers.get(invite.uid);
-  return [NET.roomName || 'Oyuncular', el('div', { className: 'cols' }, el('div', {}, inv ? el('div', { className: 'row' }, el('span', { className: 'good', textContent: inv.n + ' seni partiye çağırıyor' }), btn('Kabul et', () => { partyAccept(); renderPanel(); }, { className: 'main' })) : null, NET.peers.size ? null : el('p', { textContent: 'Odada şimdilik yalnızsın. Arkadaşınla buluşmak için menüde ikiniz de aynı oda kodunu yazın.' }), ...[...NET.peers.values()].map(row), el('p', { className: 'dim', textContent: 'Partidekiler yakındayken görev ve tecrübeyi paylaşır. Rahibin şifası partiye de işler.' }), NET.party.length ? el('div', { className: 'row' }, btn('Partiden ayrıl', () => { partyLeave(); renderPanel(); })) : null), el('div', {}, el('h4', { textContent: 'Sohbet' }), el('div', { className: 'chatlog' }, ...(lines.length ? lines : [el('p', { className: 'dim', textContent: 'Henüz mesaj yok.' })])), inp))];
+  const swap = el('div', { className: 'row' }, ...Array.from({ length: CHANNELS }, (_, k) => { const i = k + 1, me = NET.on && i === NET.chan, n = me ? NET.peers.size + 1 : NET.count[i]; return btn('Kanal ' + i + (n === undefined ? '' : ' (' + n + ' / ' + ROOM_MAX + ')'), () => switchChan(i), { className: me ? 'main' : '', disabled: !me && chanFull(i) }); })); if (performance.now() - (PANELS.net.t || -1e9) > 8000) { PANELS.net.t = performance.now(); chanCount(); }
+  return [SERVER + ' sunucusu, ' + (NET.roomName || 'oyuncular'), el('div', { className: 'cols' }, el('div', {}, swap, inv ? el('div', { className: 'row' }, el('span', { className: 'good', textContent: inv.n + ' seni partiye çağırıyor' }), btn('Kabul et', () => { partyAccept(); renderPanel(); }, { className: 'main' })) : null, NET.peers.size ? null : el('p', { textContent: 'Bu kanalda şimdilik yalnızsın. Arkadaşınla buluşmak için ikiniz de aynı kanalı seçin.' }), ...[...NET.peers.values()].map(row), el('p', { className: 'dim', textContent: 'Partidekiler yakındayken görev ve tecrübeyi paylaşır. Rahibin şifası partiye de işler.' }), NET.party.length ? el('div', { className: 'row' }, btn('Partiden ayrıl', () => { partyLeave(); renderPanel(); })) : null), el('div', {}, el('h4', { textContent: 'Sohbet' }), el('div', { className: 'chatlog' }, ...(lines.length ? lines : [el('p', { className: 'dim', textContent: 'Henüz mesaj yok.' })])), inp))];
 };
 let rankTab = 's', rankData = {};
 PANELS.rank = () => {

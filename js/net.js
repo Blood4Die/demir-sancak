@@ -1,7 +1,7 @@
-// Hesap, bulut kaydı, oda ve oyuncular arası bağlantı. Oyun tarafı coop.js içinde.
+// Hesap, bulut kaydı, sunucu kanalları ve oyuncular arası bağlantı. Oyun tarafı coop.js içinde.
 // Aşağıdaki bilgiler gizli değildir; koruma firebase-rules.json içindeki kurallardan gelir.
 const FB_CONF = { apiKey: 'AIzaSyDJmkE5tyYZW6hZuVe_g5MB5VdmPRvji4c', authDomain: 'demir-sancak-e0366.firebaseapp.com', databaseURL: 'https://demir-sancak-e0366-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'demir-sancak-e0366', appId: '1:24958899134:web:ba7ba24471b0fbd6c9dfef' };
-const FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-', ROOM_MAX = 8, CHANNELS = 10, RELAY_MS = 330;
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-', ROOM_MAX = 8, SERVER = 'Sancak', CHANNELS = 2, RELAY_MS = 330;
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 const num0 = v => Number.isFinite(v) ? v : 0, str0 = (v, n) => String(v ?? '').slice(0, n);
 Object.assign(NET, { ready: false, state: 'yok', room: null, roomName: '', join: 0, sid: Math.random().toString(36).slice(2, 12), dirty: false, offs: [], chat: [], muted: new Set(), db: null, auth: null });
@@ -33,7 +33,7 @@ async function netUser(u) {
     const c = await NET.db.get('saves/' + u.uid); if (c && c.d) { const here = loadSave(), there = JSON.parse(c.d); if (!here || (there.ts || 0) > (here.ts || 0)) { saveMem[saveKey()] = c.d; try { localStorage.setItem(saveKey(), c.d); } catch (e) { } } }
     NET.loaded = true;
   } catch (e) { NET.loaded = false; authMsg('Bulut kaydın okunamadı. Sayfayı yenileyip tekrar dene.'); }
-  authUi(); renderMenu();
+  authUi(); renderMenu(); chanUi(); chanCount();
 }
 let flushT = 0;
 function netFlush(force) { // karakteri buluta yazar: en çok 20 saniyede bir
@@ -59,28 +59,39 @@ $('bout').onclick = () => { netFlush(true); NET.auth.signOut(); };
 $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('blogin').click(); });
 $('bmove').onclick = () => { const g = loadSave(SAVE_KEY); if (!g || !NET.user || loadSave()) return; P = g; save(); netFlush(true); renderMenu(); };
 
-// ---- oda ----
+// ---- sunucu ve kanallar ----
+const CHKEY = 'demir-sancak-kanal'; NET.chan = 1; NET.tk = 0; NET.count = {};
+try { NET.chan = clamp(+localStorage.getItem(CHKEY) || 1, 1, CHANNELS); } catch (e) { }
+const others = o => Object.keys(o || {}).filter(k => k !== NET.uid).length, chanFull = i => (NET.count[i] || 0) >= ROOM_MAX;
+async function chanCount() { // kanallardaki oyuncu sayısı
+  if (!NET.user || !NET.db) return; try { for (let i = 1; i <= CHANNELS; i++) NET.count[i] = others(await NET.db.get('rooms/k' + i + '/players')); } catch (e) { return; } chanUi(); if (panel === 'net' && document.activeElement.tagName !== 'INPUT') renderPanel();
+}
+function setChan(i) { NET.chan = i; try { localStorage.setItem(CHKEY, i); } catch (e) { } chanUi(); }
+function chanUi() { $('chans').replaceChildren(...Array.from({ length: CHANNELS }, (_, k) => { const i = k + 1, n = NET.count[i], b = el('button', { type: 'button', className: NET.chan === i ? 'on' : '', onclick: () => setChan(i) }, el('strong', { textContent: 'Kanal ' + i }), el('span', { textContent: n === undefined ? '…' : chanFull(i) ? 'Dolu' : n + ' / ' + ROOM_MAX + ' oyuncu' })); b.setAttribute('aria-pressed', NET.chan === i); return b; })); }
+setInterval(() => { if (mode === 'menu' && !document.hidden) chanCount(); }, 12000);
+async function switchChan(i) { // oyun içinden kanal değiştirme
+  if (NET.busy || (NET.on && i === NET.chan)) return; if (WAR.on || evOn()) return log('Savaş ya da kızıl gece sürerken kanal değiştirilmez', 'bad'); if (pl.combat > 0 || pl.dead) return log('Dövüşteyken kanal değiştirilmez', 'bad');
+  await chanCount(); if (chanFull(i)) return log('Kanal ' + i + ' dolu', 'bad'); if (panel) { panel = null; hideTip(); } save(); netLeave(); setChan(i); setMode('pause'); await netStart(); if (!NET.on) log('Kanala bağlanılamadı. O tuşu yerine menüden yeniden dene.', 'bad');
+}
 const roomPath = (...p) => ['rooms', NET.room, ...p].join('/');
 async function netStart() { // menüden oyuna giriş
   if (!NET.user) return startGame(); if (NET.busy) return; if (!NET.loaded) return authMsg('Bulut kaydın okunmadan girilemez. Sayfayı yenile.');
-  NET.busy = true; authMsg('Odaya bağlanılıyor…', 'dim'); let ok = false;
-  try { await Promise.race([joinRoom($('code').value), new Promise((_, no) => setTimeout(() => no(new Error('zaman')), 12000))]); ok = true; authMsg(''); } catch (e) { netLeave(); authMsg(e.message === 'dolu' ? 'Bu oda dolu.' : ''); if (e.message === 'dolu') { NET.busy = false; return; } }
+  NET.busy = true; authMsg('Bağlanılıyor: Kanal ' + NET.chan, 'dim'); let ok = false;
+  try { await Promise.race([joinRoom(NET.chan), new Promise((_, no) => setTimeout(() => no(new Error('zaman')), 12000))]); ok = true; authMsg(''); } catch (e) { NET.tk++; netLeave(); authMsg(e.message === 'dolu' ? 'Kanal ' + NET.chan + ' dolu, diğer kanalı seç.' : ''); if (e.message === 'dolu' && mode === 'menu') { NET.busy = false; chanCount(); return; } }
   NET.busy = false; startGame(); if (ok) netEnter(); else log('Sunucuya bağlanılamadı, tek başına oynuyorsun. Kaydın bu cihazda.', 'bad');
 }
-async function joinRoom(code) {
-  const db = NET.db, me = NET.uid, c = str0(code, 24).toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]/g, ''), live = o => Object.keys(o || {}).filter(k => k !== me).length; let room = null;
-  if (c) { room = 'o-' + c; if (live(await db.get('rooms/' + room + '/players')) >= ROOM_MAX) throw new Error('dolu'); NET.roomName = 'Oda: ' + c; }
-  else { let best = -1; for (let i = 1; i <= CHANNELS; i++) { const n = live(await db.get('rooms/k' + i + '/players')); if (n < ROOM_MAX) { if (n > 0 || best < 0) { best = i; } if (n > 0) break; if (best === i && i > 1) break; } } if (best < 0) throw new Error('dolu'); room = 'k' + best; NET.roomName = 'Kanal ' + best; }
+async function joinRoom(ch) {
+  const db = NET.db, me = NET.uid, tk = ++NET.tk, room = 'k' + ch; if (others(await db.get('rooms/' + room + '/players')) >= ROOM_MAX) throw new Error('dolu'); if (tk !== NET.tk) return; NET.roomName = 'Kanal ' + ch;
   NET.room = room; NET.join = 0; const mine = roomPath('players', me), sess = 'sess/' + me; NET.boxes = ['sig/' + room + '/' + me, 'relay/' + room + '/' + me];
   await db.set(sess, NET.sid); for (const b of NET.boxes) await db.del(b);
-  const put = async () => { for (const p of [mine, ...NET.boxes]) await db.gone(p); await db.set(mine, { n: P.name, c: P.cls, na: P.nation, l: P.lvl, s: NET.sid, j: NET.join || db.now }); }; await put();
+  const put = async () => { for (const p of [mine, ...NET.boxes]) await db.gone(p); await db.set(mine, { n: P.name, c: P.cls, na: P.nation, l: P.lvl, s: NET.sid, j: NET.join || db.now }); }; await put(); if (tk !== NET.tk) { db.del(mine).catch(() => { }); return; } // zaman aşımından sonra geç gelen bağlantı
   NET.on = true; NET.host = false; let first = true, down = false;
   NET.offs.push(db.on(sess, v => { if (v && v !== NET.sid) netKick('Hesabın başka bir yerde açıldı.'); }));
   NET.offs.push(db.on('.info/connected', v => { if (!v) { down = true; return; } if (down && NET.on) { down = false; put().catch(() => { }); } }));
   for (const t of ['sig', 'relay']) NET.offs.push(db.added(t + '/' + room + '/' + me, () => { })); // kutuyu sıcak tutar
   await new Promise((ok, no) => { NET.offs.push(db.on(roomPath('players'), v => { roster(v || {}); if (first && v && v[me]) { first = false; ok(); } })); setTimeout(no, 9000); });
 }
-function roster(l) { // odadaki oyuncuların listesi değişti
+function roster(l) { // kanaldaki oyuncuların listesi değişti
   if (!NET.on) return; const me = l[NET.uid]; if (me && me.j) NET.join = me.j; if (!me) return;
   for (const [uid, r] of NET.peers) if (!l[uid] || l[uid].s !== r.sid) dropPeer(r);
   for (const uid in l) if (uid !== NET.uid && !NET.peers.has(uid) && NET.peers.size < ROOM_MAX + 2) addPeer(uid, l[uid]);
